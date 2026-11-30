@@ -36,16 +36,26 @@ and lock screens.
 
 ## Build
 
-Standard Gradle Android project:
+Requirements: JDK 17 and Android SDK platform 37 / build-tools 37.0.0
+(minSdk 26, targetSdk 35).
 
 ```sh
-./gradlew assembleRelease
-# output: app/build/outputs/apk/release/app-release.apk (signed; falls back to
+./gradlew assembleDebug                 # debug APK
+./gradlew :app:testDebugUnitTest        # pure JVM tests
+./gradlew assembleRelease               # signed release APK
+# output: app/build/outputs/apk/release/app-release.apk (falls back to
 # app-release-unsigned.apk only if no keystore could be created)
 ```
 
-Requirements: JDK 17, Android SDK (compileSdk 37, targetSdk 35). minSdk 26.
-Unit tests: `./gradlew :app:testDebugUnitTest`.
+On Termux, AGP cannot use the Maven AAPT2 binary. Set an override in
+`local.properties` (gitignored):
+
+```properties
+aapt2Override=/data/data/com.termux/files/usr/bin/aapt2
+```
+
+`AAPT2_OVERRIDE` in the environment works too. On other machines, leave both
+unset. See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture and release rules.
 
 ## Setup (in the app)
 
