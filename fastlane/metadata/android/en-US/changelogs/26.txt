@@ -1,0 +1,4 @@
+Settings backup: export and import all preferences.
+Rain is smoother and cheaper: cached glyphs and colours, faster font-size changes, batched preference writes.
+HUD fixes: consistent scaling and placement, clamped geometry, stats gathered off the frame thread.
+Hue picker is now accessible as a slider.
