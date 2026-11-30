@@ -73,6 +73,14 @@ class PrefsLogicTest {
         assertEquals(false, HudPrefs.HUD_DYNAMIC_DEFAULT)
     }
 
+    @Test fun hudIntsAreClampedToTheirUiRanges() {
+        assertEquals(200, HudPrefs.clampInt("hudScale", 100_000))
+        assertEquals(50, HudPrefs.clampInt("hudScale", 0))
+        assertEquals(100, HudPrefs.clampInt("hudX", 100))
+        assertEquals(0, HudPrefs.clampInt("hudX", -5))
+        assertEquals(50, HudPrefs.clampInt("hudPos", 50))
+    }
+
     @Test fun rainDefaultsAreTheDocumentedValues() {
         assertEquals(
             mapOf(

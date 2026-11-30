@@ -113,9 +113,12 @@ class MatrixWallpaperService : WallpaperService() {
 
         private fun readPrefs() {
             showHud = MatrixDataStore.getBoolean(HudPrefs.keyOf("hud"), true)
-            hudPos = MatrixDataStore.getInt("hudPos", HudPrefs.intDefault("hudPos")) / 100f
-            hudX = MatrixDataStore.getInt("hudX", HudPrefs.intDefault("hudX")) / 100f
-            hudScale = MatrixDataStore.getInt("hudScale", HudPrefs.intDefault("hudScale")) / 100f
+            hudPos = HudPrefs.clampInt(
+                    "hudPos", MatrixDataStore.getInt("hudPos", HudPrefs.intDefault("hudPos"))) / 100f
+            hudX = HudPrefs.clampInt(
+                    "hudX", MatrixDataStore.getInt("hudX", HudPrefs.intDefault("hudX"))) / 100f
+            hudScale = HudPrefs.clampInt(
+                    "hudScale", MatrixDataStore.getInt("hudScale", HudPrefs.intDefault("hudScale"))) / 100f
             rainSettings = RainSettings.fromSnapshot(MatrixDataStore.snapshot())
         }
 

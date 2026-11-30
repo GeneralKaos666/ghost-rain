@@ -81,7 +81,9 @@ object HudLayout {
                 panelTop = panelTop,
                 panelWidth = panelWidth,
                 panelHeight = panelHeight,
-                firstBaseline = panelTop + padY + textSize * 0.8f,
+                // Keeps the engine's long-standing line-box offset (the
+                // preview previously used a different one): blockTop + lh*0.8.
+                firstBaseline = panelTop + padY + lineHeight * 0.8f,
                 lineHeight = lineHeight
         )
     }

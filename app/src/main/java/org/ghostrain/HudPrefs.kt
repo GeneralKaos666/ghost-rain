@@ -39,6 +39,17 @@ object HudPrefs {
     /** Defaults for [LAYOUT_INTS], same order and same length by construction. */
     val LAYOUT_INT_DEFAULTS: List<Int> = listOf(50, 50, 100)
 
+    /** UI ranges for the layout integers; the engine and the sliders share them. */
+    val HUD_X_RANGE = 0..100
+    val HUD_Y_RANGE = 0..100
+    val HUD_SCALE_RANGE = 50..200
+
+    private val layoutIntRanges: Map<String, IntRange> = mapOf(
+            "hudX" to HUD_X_RANGE,
+            "hudPos" to HUD_Y_RANGE,
+            "hudScale" to HUD_SCALE_RANGE
+    )
+
     private val layoutIntDefaults: Map<String, Int> =
             LAYOUT_INTS.zip(LAYOUT_INT_DEFAULTS).toMap()
 
@@ -50,6 +61,10 @@ object HudPrefs {
 
     /** Default for a layout boolean pref; `true` for an unknown key. */
     fun boolDefault(key: String): Boolean = layoutBoolDefaults[key] ?: true
+
+    /** Clamp a layout integer into its UI range; unknown keys pass through. */
+    fun clampInt(key: String, value: Int): Int =
+            layoutIntRanges[key]?.let { value.coerceIn(it) } ?: value
 
     /**
      * Pref key for [base]. Single HUD config since HOME/LOCK split removal:

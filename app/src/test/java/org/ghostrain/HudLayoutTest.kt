@@ -32,6 +32,12 @@ class HudLayoutTest {
         }
     }
 
+    @Test fun firstBaselineKeepsTheEngineLineBoxOffset() {
+        val p = HudLayout.place(1000f, 2000f, 600f, 7, 30f, 0.5f, 0.5f)
+        // Old engine: blockTop + lineHeight * 0.8, where blockTop = panelTop + padY.
+        assertEquals(p.panelTop + 30f * 0.6f + 30f * 1.35f * 0.8f, p.firstBaseline, 0.01f)
+    }
+
     @Test fun hudTextSizeScalesWithFontSize() {
         val normal = HudLayout.hudTextSize(2f, 1f, 1f)
         assertEquals(normal * 2f, HudLayout.hudTextSize(2f, 2f, 1f), 0.001f)
