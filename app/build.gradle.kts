@@ -35,7 +35,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // Compose dependencies land in Tasks 3-6; AndroidX flag is already on.
+    // Settings UI is fully Compose; the AndroidX flag is on project-wide.
     buildFeatures {
         compose = true
     }
@@ -46,17 +46,17 @@ android {
 }
 
 dependencies {
-    // JVM unit tests (Task 2: pure-JVM prefs logic, no Android framework).
+    // JVM unit tests: pure prefs/geometry logic, no Android framework.
     testImplementation(libs.junit)
-    // Compose settings host (Task 3+; versions managed by the BOM).
+    // Compose settings host (versions managed by the BOM).
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
     implementation(libs.androidx.activity.compose)
-    // Phase 3 (Task 9): SharedPreferences "matrix" -> DataStore Preferences
-    // one-time migration; engine + Settings read via MatrixDataStore.
+    // SharedPreferences "matrix" -> DataStore Preferences one-time migration;
+    // the engine and every Settings screen read via MatrixDataStore.
     implementation(libs.androidx.datastore.preferences)
 }
 

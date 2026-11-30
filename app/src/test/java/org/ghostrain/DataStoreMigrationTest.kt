@@ -22,7 +22,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * Phase 3 (Task 9) upgrade-path test: seeds a legacy `matrix`
+ * Upgrade-path test: seeds a legacy `matrix`
  * SharedPreferences with representative values and runs the REAL
  * `SharedPreferencesMigration` (the same vehicle production declares) into
  * a temp-file DataStore, asserting every key/value survives with its type.

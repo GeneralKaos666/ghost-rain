@@ -111,7 +111,7 @@ class PrefsLogicTest {
         )
     }
 
-    // Phase 3 (Task 9): one-time SharedPreferences -> DataStore migration
+    // One-time SharedPreferences -> DataStore migration
     // preserves every key/value, drops nothing it supports.
 
     @Test fun migrationPreservesEveryKeyAndValue() {
@@ -158,7 +158,7 @@ class PrefsLogicTest {
         assertEquals(mapOf("ok" to 1), out)
     }
 
-    // Phase 3 (Task 9): extended NET line; no-detail output unchanged.
+    // Extended NET line; no-detail output unchanged.
 
     @Test fun netLineWithoutDetailIsByteIdentical() {
         assertEquals(

@@ -41,8 +41,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  *   (slider drag) can never persist an earlier value last. A failed disk
  *   write is logged, never silent.
  * - [addOnChangeListener] replaces the old `OnSharedPreferenceChangeListener`
- *   wiring: notified synchronously on the writer's thread with the changed
- *   key (`null` after [clear]); same process, same semantics as before.
+ *   wiring: listeners are notified synchronously on the calling thread with
+ *   the changed key, and the snapshot is already updated when they run.
  * - [migratableEntries] is the pure-JVM model of the preserve-everything
  *   rule (same supported-type filter the real migration applies), covered by
  *   `PrefsLogicTest`.
