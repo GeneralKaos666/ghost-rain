@@ -188,23 +188,20 @@ fun RainPreview(
             meas.textSize = textSize
             var panelW = 0f
             for (s in lines) panelW = maxOf(panelW, meas.measureText(s))
-            val padX = textSize
-            val padY = textSize * 0.6f
-            val lh = textSize * 1.35f
-
-            val bw = minOf(rw, (panelW + 2 * padX) * pScale)
-            val bh = minOf(rh, (lines.size * lh + 2 * padY) * pScale)
-            val bcx = (left + px.coerceIn(0f, 1f) * rw)
-                    .coerceIn(left + bw / 2, left + rw - bw / 2)
-            val bcy = (top + py.coerceIn(0f, 1f) * rh)
-                    .coerceIn(top + bh / 2, top + rh - bh / 2)
-
-            c.drawRect(bcx - bw / 2, bcy - bh / 2, bcx + bw / 2, bcy + bh / 2, boxFill)
-            c.drawRect(bcx - bw / 2, bcy - bh / 2, bcx + bw / 2, bcy + bh / 2, box)
+            // Same placement rule as the wallpaper engine, computed in
+            // virtual-screen pixels and mapped through the fit transform.
+            val p = HudLayout.place(sw.toFloat(), sh.toFloat(), panelW, lines.size, textSize, px, py)
+            val boxLeft = left + p.panelLeft * pScale
+            val boxTop = top + p.panelTop * pScale
+            val boxRight = left + (p.panelLeft + p.panelWidth) * pScale
+            val boxBottom = top + (p.panelTop + p.panelHeight) * pScale
+            c.drawRect(boxLeft, boxTop, boxRight, boxBottom, boxFill)
+            c.drawRect(boxLeft, boxTop, boxRight, boxBottom, box)
 
             lineP.textSize = textSize * pScale
-            val plh = lh * pScale
-            val baseline = bcy - bh / 2 + padY * pScale + (textSize * pScale) * 0.8f
+            val plh = p.lineHeight * pScale
+            val bcx = left + p.centerX * pScale
+            val baseline = top + p.firstBaseline * pScale
             for (i in lines.indices) c.drawText(lines[i], bcx, baseline + i * plh, lineP)
         }
     }

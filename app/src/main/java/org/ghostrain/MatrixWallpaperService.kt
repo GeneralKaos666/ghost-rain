@@ -211,33 +211,16 @@ class MatrixWallpaperService : WallpaperService() {
             panel.color = colors.panel
             val n = hud.size
             if (n == 0) return
-            val uScale = hudScale
-            val uX = hudX
-            val uPos = hudPos
-            val size = rainRenderer.cell * 1.05f * uScale
+            val size = rainRenderer.cell * 1.05f * hudScale
             hudText.textSize = size
             hudText.textAlign = Paint.Align.CENTER
-            val lh = size * 1.35f
             var panelW = 0f
             for (s in hud) panelW = maxOf(panelW, hudText.measureText(s))
-            val padX = size
-            val padY = size * 0.6f
-
-            val half = panelW / 2 + padX
-            var cx = uX * w
-            if (cx < half) cx = half
-            if (cx > w - half) cx = w - half
-
-            var blockTop = uPos * h - (n * lh) / 2f
-            val minTop = padY
-            val maxTop = h - n * lh - padY
-            if (blockTop < minTop) blockTop = minTop
-            if (maxTop > minTop && blockTop > maxTop) blockTop = maxTop
-
-            val firstBaseline = blockTop + lh * 0.8f
-            c.drawRect(cx - panelW / 2 - padX, blockTop - padY,
-                    cx + panelW / 2 + padX, blockTop + n * lh + padY, panel)
-            for (i in 0 until n) c.drawText(hud[i], cx, firstBaseline + i * lh, hudText)
+            // One placement rule, shared with the Settings preview.
+            val p = HudLayout.place(w.toFloat(), h.toFloat(), panelW, n, size, hudX, hudPos)
+            c.drawRect(p.panelLeft, p.panelTop,
+                    p.panelLeft + p.panelWidth, p.panelTop + p.panelHeight, panel)
+            for (i in 0 until n) c.drawText(hud[i], p.centerX, p.firstBaseline + i * p.lineHeight, hudText)
         }
 
 
