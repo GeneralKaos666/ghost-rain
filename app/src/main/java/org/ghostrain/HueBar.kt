@@ -28,8 +28,11 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -144,6 +147,14 @@ fun HueBar(
                     .onSizeChanged { widthPx = it.width.toFloat() }
                     .semantics {
                         contentDescription = "Rain color hue picker, $coerced degrees"
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                                current = coerced.toFloat(),
+                                range = 0f..360f
+                        )
+                        setProgress { target ->
+                            latestOnHue(target.roundToInt().coerceIn(0, 360))
+                            true
+                        }
                     }
                     .pointerInput(widthPx) {
                         awaitEachGesture {
