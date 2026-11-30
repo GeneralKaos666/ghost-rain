@@ -69,8 +69,6 @@ fun PreviewBridge(
         snapshotVersion: Int,
         modifier: Modifier = Modifier
 ) {
-    @Suppress("UNUSED_EXPRESSION")
-    snapshotVersion // forwarded: structural preview refresh token
     Card(modifier = modifier.fillMaxWidth()) {
         RainPreview(
                 animating = animating,

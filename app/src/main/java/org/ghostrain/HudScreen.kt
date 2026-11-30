@@ -48,8 +48,6 @@ internal fun HudSection(
         currentLayout: String?,
         onLayoutChange: (String?) -> Unit
 ) {
-    @Suppress("UNUSED_EXPRESSION")
-    snapshotVersion // subscribed refresh token (see above)
     var showReset by remember { mutableStateOf(false) }
     var showRedactConfirm by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

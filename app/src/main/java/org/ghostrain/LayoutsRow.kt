@@ -95,7 +95,15 @@ internal fun LayoutsRow(
     }
 
     Text("Layouts")
-    Button(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
+    Button(
+            onClick = {
+                // Decide here, not in composition: writing state during
+                // composition and showing a Toast there are side effects.
+                if (loadLayouts().isEmpty()) toast(context, "No saved layouts yet - tap Save")
+                else showPicker = true
+            },
+            modifier = Modifier.fillMaxWidth()
+    ) {
         Text(currentLayout ?: "(unsaved layout)")
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -110,11 +118,7 @@ internal fun LayoutsRow(
 
     if (showPicker) {
         val layouts = remember { loadLayouts() }
-        if (layouts.isEmpty()) {
-            showPicker = false
-            toast(context, "No saved layouts yet - tap Save")
-        } else {
-            AlertDialog(
+        AlertDialog(
                     onDismissRequest = { showPicker = false },
                     title = { Text("Load layout") },
                     text = {
@@ -138,8 +142,7 @@ internal fun LayoutsRow(
                     dismissButton = {
                         TextButton(onClick = { showPicker = false }) { Text("Cancel") }
                     }
-            )
-        }
+        )
     }
     if (showSave) {
         var name by remember { mutableStateOf(currentLayout ?: "") }
@@ -169,11 +172,7 @@ internal fun LayoutsRow(
         )
     }
     if (showDelete) {
-        val name = currentLayout
-        if (name == null) {
-            showDelete = false
-            toast(context, "This layout isn't saved yet")
-        } else {
+        currentLayout?.let { name ->
             AlertDialog(
                     onDismissRequest = { showDelete = false },
                     text = { Text("Delete layout \"$name\"?") },

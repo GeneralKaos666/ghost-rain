@@ -36,7 +36,7 @@ internal fun MainScreen(
         onOpen: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        SetupCard(prefsTick, resumed, onChanged = onChanged)
+        SetupCard(resumed, onChanged = onChanged)
         PreviewBridge(
                 animating = resumed,
                 snapshotVersion = prefsTick,
@@ -76,13 +76,17 @@ private fun NavRow(title: String, subtitle: String, onClick: () -> Unit) {
  */
 @Composable
 private fun SetupCard(
-        prefsTick: Int,
         resumed: Boolean,
         onChanged: () -> Unit
 ) {
     val context = LocalContext.current
-    val current = remember(prefsTick, resumed) { currentVersionCode(context) }
-    val active = remember(prefsTick, resumed) { isOurWallpaperActive(context) }
+    // The installed version cannot change while this process lives, and the
+    // wallpaper state only changes when the activity resumes (the system
+    // picker is a separate task). Neither may be keyed on `prefsTick`: that
+    // would put PackageManager/WallpaperManager IPC inside every pref write,
+    // i.e. once per slider frame.
+    val current = remember { currentVersionCode(context) }
+    val active = remember(resumed) { isOurWallpaperActive(context) }
     // First launch with the wallpaper already set (upgrade from a build that
     // predates this tracking, or set via the system picker): assume the running
     // build is current instead of nagging once for no reason.

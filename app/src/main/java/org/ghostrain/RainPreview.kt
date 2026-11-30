@@ -55,8 +55,6 @@ fun RainPreview(
         snapshotVersion: Int,
         modifier: Modifier = Modifier
 ) {
-    @Suppress("UNUSED_EXPRESSION")
-    snapshotVersion // structural refresh token: bumped on any pref write
     val px = MatrixDataStore.getInt("hudX", 50) / 100f
     val py = MatrixDataStore.getInt("hudPos", 50) / 100f
     val scale = MatrixDataStore.getInt("hudScale", 100) / 100f
@@ -155,7 +153,7 @@ fun RainPreview(
 
     Canvas(modifier = modifier.fillMaxWidth()) {
         @Suppress("UNUSED_EXPRESSION")
-        tick // subscribe: each bump schedules a redraw
+        tick // read in the draw scope: each bump invalidates the draw pass only
         val vw = size.width
         val vh = size.height
         val (rw, rh) = if (vw / vh > aspect) {

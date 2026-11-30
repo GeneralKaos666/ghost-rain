@@ -66,7 +66,7 @@ fun SettingsScreen() {
     // Which named layout the layouts row shows as loaded. Hoisted here (not in
     // LayoutsRow) so the HUD Reset — a different screen — can clear the label,
     // exactly like legacy resetHud cleared currentLayout.
-    var currentLayout by remember { mutableStateOf<String?>(null) }
+    var currentLayout by rememberSaveable { mutableStateOf<String?>(null) }
     // Bumped on any pref write (controls, layout ops) and on lifecycle resume
     // (returning from the system wallpaper picker may have changed
     // wallpaper-active state), so the whole screen recomputes.

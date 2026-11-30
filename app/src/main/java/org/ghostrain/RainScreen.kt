@@ -71,8 +71,6 @@ internal fun RainSection(
         onChanged: () -> Unit,
         snacks: SnackbarHostState
 ) {
-    @Suppress("UNUSED_EXPRESSION")
-    snapshotVersion // subscribed refresh token (see above)
     var showReset by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
