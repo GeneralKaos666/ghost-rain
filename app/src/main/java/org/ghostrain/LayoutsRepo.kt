@@ -22,9 +22,7 @@ data class LayoutSnapshot(
  * trip verbatim.
  *
  * Pure Kotlin with no Android dependency so it runs on the JVM unit-test
- * source set. (Notably `org.json` ships as a throwing stub on the unit-test
- * classpath, so this file parses/emits the small JSON subset it needs by
- * hand instead of depending on it.)
+ * source set. [JsonCodec] handles the small JSON subset this needs.
  */
 object LayoutsRepo {
 
@@ -36,7 +34,7 @@ object LayoutsRepo {
     fun load(raw: String?): List<LayoutSnapshot> {
         if (raw.isNullOrBlank()) return emptyList()
         val parsed = try {
-            Json.read(raw.trim())
+            JsonCodec.read(raw.trim())
         } catch (_: Exception) {
             return emptyList()
         }
@@ -68,12 +66,12 @@ object LayoutsRepo {
             fun rawField(key: String, valueJson: String) {
                 if (!first) sb.append(',')
                 first = false
-                Json.writeStringInto(key, sb)
+                JsonCodec.writeStringInto(key, sb)
                 sb.append(':')
                 sb.append(valueJson)
             }
             fun strField(key: String, value: String) =
-                    rawField(key, buildString { Json.writeStringInto(value, this) })
+                    rawField(key, buildString { JsonCodec.writeStringInto(value, this) })
             // Field order mirrors the legacy save order: name, flags, geometry, title.
             strField("name", s.name)
             for ((k, v) in s.bools) rawField(k, if (v) "true" else "false")
@@ -82,158 +80,5 @@ object LayoutsRepo {
             sb.append('}')
         }
         return sb.append(']').toString()
-    }
-
-    /**
-     * Minimal JSON reader/writer for the layouts subset: arrays, objects with
-     * string keys, and string/boolean/number/null values. Anything outside that
-     * parses generically but [load] only keeps the shapes it understands.
-     */
-    private object Json {
-
-        fun read(s: String): Any? {
-            val p = Parser(s)
-            p.spaces()
-            val v = p.value()
-            p.spaces()
-            if (!p.end()) throw IllegalArgumentException("Trailing characters")
-            return v
-        }
-
-        fun writeStringInto(raw: String, sb: StringBuilder) {
-            sb.append('"')
-            for (c in raw) {
-                when (c) {
-                    '"' -> sb.append("\\\"")
-                    '\\' -> sb.append("\\\\")
-                    '\n' -> sb.append("\\n")
-                    '\r' -> sb.append("\\r")
-                    '\t' -> sb.append("\\t")
-                    '\b' -> sb.append("\\b")
-                    '\u000C' -> sb.append("\\f")
-                    else -> if (c < ' ') sb.append("\\u%04x".format(c.code)) else sb.append(c)
-                }
-            }
-            sb.append('"')
-        }
-
-        private class Parser(val s: String) {
-            var i = 0
-
-            fun end(): Boolean = i >= s.length
-
-            fun spaces() {
-                while (i < s.length && s[i].isWhitespace()) i++
-            }
-
-            fun value(): Any? {
-                if (i >= s.length) throw IllegalArgumentException("Unexpected end of JSON")
-                return when (s[i]) {
-                    '{' -> obj()
-                    '[' -> arr()
-                    '"' -> str()
-                    't' -> lit("true", true)
-                    'f' -> lit("false", false)
-                    'n' -> lit("null", null)
-                    else -> num()
-                }
-            }
-
-            fun obj(): Map<String, Any?> {
-                i++ // {
-                val m = LinkedHashMap<String, Any?>()
-                spaces()
-                if (i < s.length && s[i] == '}') {
-                    i++
-                    return m
-                }
-                while (true) {
-                    spaces()
-                    if (i >= s.length || s[i] != '"') throw IllegalArgumentException("Expected string key")
-                    val k = str()
-                    spaces()
-                    if (i >= s.length || s[i] != ':') throw IllegalArgumentException("Expected ':'")
-                    i++
-                    spaces()
-                    m[k] = value()
-                    spaces()
-                    if (i >= s.length) throw IllegalArgumentException("Unterminated object")
-                    if (s[i] == '}') {
-                        i++
-                        return m
-                    }
-                    if (s[i] != ',') throw IllegalArgumentException("Expected ',' or '}'")
-                    i++
-                }
-            }
-
-            fun arr(): List<Any?> {
-                i++ // [
-                val l = mutableListOf<Any?>()
-                spaces()
-                if (i < s.length && s[i] == ']') {
-                    i++
-                    return l
-                }
-                while (true) {
-                    spaces()
-                    l.add(value())
-                    spaces()
-                    if (i >= s.length) throw IllegalArgumentException("Unterminated array")
-                    if (s[i] == ']') {
-                        i++
-                        return l
-                    }
-                    if (s[i] != ',') throw IllegalArgumentException("Expected ',' or ']'")
-                    i++
-                }
-            }
-
-            fun str(): String {
-                i++ // opening quote
-                val sb = StringBuilder()
-                while (true) {
-                    if (i >= s.length) throw IllegalArgumentException("Unterminated string")
-                    val c = s[i++]
-                    when (c) {
-                        '"' -> return sb.toString()
-                        '\\' -> {
-                            if (i >= s.length) throw IllegalArgumentException("Unterminated escape")
-                            when (val e = s[i++]) {
-                                '"', '\\', '/' -> sb.append(e)
-                                'b' -> sb.append('\b')
-                                'f' -> sb.append('\u000C')
-                                'n' -> sb.append('\n')
-                                'r' -> sb.append('\r')
-                                't' -> sb.append('\t')
-                                'u' -> {
-                                    if (i + 4 > s.length) throw IllegalArgumentException("Bad \\u escape")
-                                    sb.append(s.substring(i, i + 4).toInt(16).toChar())
-                                    i += 4
-                                }
-                                else -> throw IllegalArgumentException("Bad escape: $e")
-                            }
-                        }
-                        else -> sb.append(c)
-                    }
-                }
-            }
-
-            fun lit(word: String, v: Any?): Any? {
-                if (!s.startsWith(word, i)) throw IllegalArgumentException("Expected $word")
-                i += word.length
-                return v
-            }
-
-            fun num(): Number {
-                val start = i
-                if (i < s.length && (s[i] == '-' || s[i] == '+')) i++
-                while (i < s.length && (s[i].isDigit() || s[i] == '.' ||
-                                s[i] == 'e' || s[i] == 'E' || s[i] == '+' || s[i] == '-')) i++
-                val tok = s.substring(start, i)
-                return tok.toLongOrNull() ?: tok.toDoubleOrNull()
-                        ?: throw IllegalArgumentException("Bad number: $tok")
-            }
-        }
     }
 }
