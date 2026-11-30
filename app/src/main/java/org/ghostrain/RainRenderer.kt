@@ -62,6 +62,8 @@ data class RainSettings(
  * The wallpaper drives it at full screen size; the Settings preview drives it at the
  * virtual screen size and scales the canvas down, so both look identical.
  */
+private const val BODY_BUCKETS = 256
+
 class RainRenderer(private val density: Float) {
 
     private val rnd = Random()
@@ -84,6 +86,12 @@ class RainRenderer(private val density: Float) {
     private var len = IntArray(0)
     private var cellGlyphs: Array<CharArray>? = null
     private var brightness: Array<FloatArray>? = null
+
+    // Body colours depend only on (hue, brightness). Precompute one table per
+    // hue so the frame loop never calls Color.HSVToColor per glyph.
+    private val bodyColors = IntArray(BODY_BUCKETS)
+    private val colorHsv = FloatArray(3)
+    private var colorHue = Int.MIN_VALUE
 
     /** Recompute geometry and respawn every column. Call on size or font-size change. */
     fun resize(width: Int, height: Int, s: RainSettings) {
@@ -108,6 +116,7 @@ class RainRenderer(private val density: Float) {
         hsvTemp[1] = 0.30f
         hsvTemp[2] = 1.0f
         val leadColor = Color.HSVToColor(255, hsvTemp)
+        ensureBodyColors(s.hue)
         for (i in 0 until cols) {
             headY[i] += speed[i] * dt                   // FALL
             if (headY[i] - len[i] * cell > h) respawn(i, false, s)
@@ -122,12 +131,25 @@ class RainRenderer(private val density: Float) {
                 if (j == 0) {
                     rain.color = leadColor
                 } else {
-                    hsvTemp[1] = 1.0f
-                    hsvTemp[2] = if (j < columnBright.size) columnBright[j] else 0.08f
-                    rain.color = Color.HSVToColor(255, hsvTemp)
+                    val b = if (j < columnBright.size) columnBright[j] else 0.08f
+                    rain.color = bodyColors[(b * (BODY_BUCKETS - 1)).roundToInt()
+                            .coerceIn(0, BODY_BUCKETS - 1)]
                 }
                 c.drawText(columnGlyphs, j, 1, x, y, rain)
             }
+        }
+    }
+
+    /** Rebuild the body-colour table only when the hue changes. */
+    private fun ensureBodyColors(hue: Int) {
+        if (hue == colorHue) return
+        colorHue = hue
+        colorHsv[0] = hue.toFloat()
+        colorHsv[1] = 1.0f
+        for (b in 0 until BODY_BUCKETS) {
+            // Matches the per-glyph falloff floor in respawn().
+            colorHsv[2] = maxOf(0.08f, b / (BODY_BUCKETS - 1f))
+            bodyColors[b] = Color.HSVToColor(255, colorHsv)
         }
     }
 
