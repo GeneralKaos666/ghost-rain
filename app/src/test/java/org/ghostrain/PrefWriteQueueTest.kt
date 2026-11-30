@@ -29,4 +29,19 @@ class PrefWriteQueueTest {
         queue.awaitIdle()
         assertEquals(1000, last)
     }
+
+    @Test fun batchEnvelopeAppliesInSubmitOrder() = runBlocking {
+        val applied = mutableListOf<MatrixDataStore.WriteOp>()
+        val queue = PrefWriteQueue<MatrixDataStore.WriteOp>(CoroutineScope(Dispatchers.Default)) {
+            applied += it
+        }
+        val put = MatrixDataStore.WriteOp.Put("k", 1)
+        val batch = MatrixDataStore.WriteOp.Batch(listOf("a" to 2, "b" to 3))
+        val lastPut = MatrixDataStore.WriteOp.Put("k", 4)
+        queue.submit(put)
+        queue.submit(batch)
+        queue.submit(lastPut)
+        queue.awaitIdle()
+        assertEquals(listOf(put, batch, lastPut), applied)
+    }
 }

@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -144,8 +145,9 @@ object MatrixDataStore {
     }.matrixDataStore
 
     /** One write operation; the queue applies operations in submit order. */
-    private sealed interface WriteOp {
+    internal sealed interface WriteOp {
         data class Put(val key: String, val value: Any) : WriteOp
+        data class Batch(val entries: List<Pair<String, Any>>) : WriteOp
     }
 
     private val writes: PrefWriteQueue<WriteOp> by lazy {
@@ -160,19 +162,28 @@ object MatrixDataStore {
     private suspend fun applyWrite(op: WriteOp) {
         when (op) {
             is WriteOp.Put -> try {
-                store().edit { prefs ->
-                    when (val v = op.value) {
-                        is Boolean -> prefs[booleanPreferencesKey(op.key)] = v
-                        is Int -> prefs[intPreferencesKey(op.key)] = v
-                        is Long -> prefs[longPreferencesKey(op.key)] = v
-                        is Float -> prefs[floatPreferencesKey(op.key)] = v
-                        is String -> prefs[stringPreferencesKey(op.key)] = v
-                        else -> error("unsupported pref type for ${op.key}")
-                    }
-                }
+                store().edit { prefs -> applyPref(prefs, op.key, op.value) }
             } catch (e: Exception) {
                 Log.e(TAG, "pref write failed: ${op.key}", e)
             }
+            is WriteOp.Batch -> try {
+                store().edit { prefs ->
+                    for ((key, value) in op.entries) applyPref(prefs, key, value)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "pref batch write failed", e)
+            }
+        }
+    }
+
+    private fun applyPref(prefs: MutablePreferences, key: String, value: Any) {
+        when (value) {
+            is Boolean -> prefs[booleanPreferencesKey(key)] = value
+            is Int -> prefs[intPreferencesKey(key)] = value
+            is Long -> prefs[longPreferencesKey(key)] = value
+            is Float -> prefs[floatPreferencesKey(key)] = value
+            is String -> prefs[stringPreferencesKey(key)] = value
+            else -> error("unsupported pref type for $key")
         }
     }
 
@@ -192,6 +203,20 @@ object MatrixDataStore {
         synchronized(lock) { snapshot[key] = value }
         notifyChanged(key)
         writes.submit(WriteOp.Put(key, value))
+    }
+
+    /**
+     * Apply a group of writes as one queue entry and one listener callback.
+     * Used by reset/undo so a burst does not cause a disk transaction and a
+     * recomposition per key.
+     */
+    fun putAll(entries: Map<String, Any>) {
+        if (entries.isEmpty()) return
+        synchronized(lock) {
+            for ((key, value) in entries) snapshot[key] = value
+        }
+        notifyChanged(null)
+        writes.submit(WriteOp.Batch(entries.toList()))
     }
 
     private fun notifyChanged(key: String?) {

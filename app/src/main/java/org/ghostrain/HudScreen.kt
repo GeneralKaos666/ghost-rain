@@ -245,12 +245,14 @@ internal fun HudSection(
                     TextButton(
                             onClick = {
                                 val prev = snapshotHud(currentLayout)
-                                for (k in HudPrefs.LAYOUT_BOOLS) MatrixDataStore.putBoolean(k, true)
+                                val defaults = LinkedHashMap<String, Any>()
+                                for (k in HudPrefs.LAYOUT_BOOLS) defaults[k] = true
                                 for (i in HudPrefs.LAYOUT_INTS.indices) {
-                                    MatrixDataStore.putInt(HudPrefs.LAYOUT_INTS[i], HudPrefs.LAYOUT_INT_DEFAULTS[i])
+                                    defaults[HudPrefs.LAYOUT_INTS[i]] = HudPrefs.LAYOUT_INT_DEFAULTS[i]
                                 }
-                                MatrixDataStore.putString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
-                                MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
+                                defaults[HudPrefs.keyOf("title")] = HudPrefs.TITLE_DEFAULT
+                                defaults[HudPrefs.keyOf("hudDynamic")] = HudPrefs.HUD_DYNAMIC_DEFAULT
+                                MatrixDataStore.putAll(defaults)
                                 showReset = false
                                 onLayoutChange(null)
                                 scope.launch {
@@ -294,10 +296,12 @@ private fun snapshotHud(currentLayout: String?): HudSnapshot {
 }
 
 private fun restoreHud(snap: HudSnapshot) {
-    for ((k, v) in snap.bools) MatrixDataStore.putBoolean(k, v)
-    for ((k, v) in snap.ints) MatrixDataStore.putInt(k, v)
-    MatrixDataStore.putString(HudPrefs.keyOf("title"), snap.title)
-    MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), snap.dynamic)
+    val entries = LinkedHashMap<String, Any>()
+    entries.putAll(snap.bools)
+    entries.putAll(snap.ints)
+    entries[HudPrefs.keyOf("title")] = snap.title
+    entries[HudPrefs.keyOf("hudDynamic")] = snap.dynamic
+    MatrixDataStore.putAll(entries)
 }
 
 /** Display label for an HUD element key (mirrors the legacy element rows). */

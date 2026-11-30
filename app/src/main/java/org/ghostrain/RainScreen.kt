@@ -51,13 +51,17 @@ private fun snapshotRain(): RainSnapshot {
 }
 
 private fun restoreRain(snap: RainSnapshot) {
-    for ((k, v) in snap.ints) MatrixDataStore.putInt(k, v)
-    for ((k, v) in snap.glyphs) MatrixDataStore.putBoolean(k, v)
+    val entries = LinkedHashMap<String, Any>()
+    entries.putAll(snap.ints)
+    entries.putAll(snap.glyphs)
+    MatrixDataStore.putAll(entries)
 }
 
 private fun resetRain() {
-    for ((k, d) in RainPrefs.intDefaults) MatrixDataStore.putInt(k, d)
-    for (k in RainPrefs.glyphKeys) MatrixDataStore.putBoolean(k, true)
+    val defaults = LinkedHashMap<String, Any>()
+    for ((k, d) in RainPrefs.intDefaults) defaults[k] = d
+    for (k in RainPrefs.glyphKeys) defaults[k] = true
+    MatrixDataStore.putAll(defaults)
 }
 
 /**
