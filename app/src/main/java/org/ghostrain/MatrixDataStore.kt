@@ -129,7 +129,7 @@ object MatrixDataStore {
 
     /**
      * Change listener; invoked synchronously on the writer's thread with the
-     * changed key (`null` after [clear]). Unregister with
+     * changed key (`null` after a batched write). Unregister with
      * [removeOnChangeListener] when the owner is destroyed.
      */
     fun addOnChangeListener(l: (String?) -> Unit) {

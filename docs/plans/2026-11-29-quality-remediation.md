@@ -1,5 +1,7 @@
 # Quality Remediation Implementation Plan
 
+> **Status:** Tasks 1–15 and Task 16 Steps 1–3 and 5 shipped. Task 16 Step 4 (on-device frame timing) is the only remaining manual check. Checkboxes reflect shipped code, not manual verification. The glyph-pool step shipped in the follow-up work recorded in `docs/plans/2026-11-29-follow-up-quality.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Fix every finding from the 2026-11-29 whole-repo review: restore deleted artifacts, make pref persistence order-safe, remove per-frame and per-composition waste, split the oversized settings file, and close the test/CI/release gaps.
@@ -77,30 +79,30 @@ T1 → {T2, T3, T4, T5, T6, T7} → T8 → {T9 → T10, T11, T12} → T13 → {T
 - Consumes: nothing
 - Produces: a clean baseline where `git status` shows only the docs move (handled in Task 13)
 
-- [ ] **Step 1: Restore both files from HEAD**
+- [x] **Step 1: Restore both files from HEAD**
 
 ```bash
 cd /data/data/com.termux/files/home/repos/ghost-rain
 git checkout -- LICENSE app/src/main/assets/VT323-Regular.ttf
 ```
 
-- [ ] **Step 2: Verify the restore**
+- [x] **Step 2: Verify the restore**
 
 Run: `git status --short`
 Expected: no `D LICENSE` and no `D app/src/main/assets/VT323-Regular.ttf` line. `ls -l LICENSE app/src/main/assets/VT323-Regular.ttf` shows both files.
 
-- [ ] **Step 3: Record the baseline test run**
+- [x] **Step 3: Record the baseline test run**
 
 Run: `./gradlew :app:testDebugUnitTest`
 Expected: `BUILD SUCCESSFUL`.
 
-- [ ] **Step 4: Create the working branch**
+- [x] **Step 4: Create the working branch**
 
 ```bash
 git switch -c fix/quality-remediation
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Nothing to commit; the restore returns the tree to HEAD content. Proceed to Task 2.
 
@@ -132,7 +134,7 @@ Nothing to commit; the restore returns the tree to HEAD content. Proceed to Task
   - `RainPrefs` range constants: `SPEED_MIN=10`, `SPEED_MAX=300`, `HUE_MIN=0`, `HUE_MAX=360`, `FONT_MIN=50`, `FONT_MAX=200`, `SHIMMER_MIN=0`, `SHIMMER_MAX=100`, `LEN_MIN=1`, `LEN_MAX=50`, `FPS_MIN=10`, `FPS_MAX=60`
   - `HudPalette.LEGACY_TEXT_COLOR`, `HudPalette.LEGACY_PANEL_COLOR`, `HudPalette.colors(dynamic: Boolean, systemText: Int, systemPanel: Int): HudColors`, `HudPalette.HudColors(text: Int, panel: Int)`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `PrefsLogicTest.kt` add:
 
@@ -170,12 +172,12 @@ In `PrefsLogicTest.kt` add:
 
 Create `HudPaletteTest.kt` with the three colour tests moved verbatim from `PrefsLogicTest` (`dynamicOffKeepsLegacyColors`, `dynamicOnUsesSystemPalette`, `dynamicHudDefaultsOff` → assert `HudPrefs.HUD_DYNAMIC_DEFAULT`), retargeted to `HudPalette`.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'org.ghostrain.PrefsLogicTest'`
 Expected: FAIL — unresolved references `RainPrefs`, `HudPrefs.LAYOUT_INTS`, `HudPalette`.
 
-- [ ] **Step 3: Implement the constants**
+- [x] **Step 3: Implement the constants**
 
 `HudPrefs`: move `LAYOUT_BOOLS`, `LAYOUT_INTS`, `LAYOUT_INT_DEFS`, `LAYOUT_TITLE_DEFAULT`, `HUD_DYNAMIC_DEFAULT` in as `LAYOUT_BOOLS`, `LAYOUT_INTS`, `LAYOUT_INT_DEFAULTS`, `TITLE_DEFAULT`, `HUD_DYNAMIC_DEFAULT`; add `intDefault`/`boolDefault` backed by a private map so `LAYOUT_INTS` and the defaults cannot drift.
 
@@ -183,24 +185,24 @@ Expected: FAIL — unresolved references `RainPrefs`, `HudPrefs.LAYOUT_INTS`, `H
 
 `HudPalette`: move `HudColors`, `hudColors`, `LEGACY_TEXT_COLOR`, `LEGACY_PANEL_COLOR` out of `MatrixDataStore` (`colors(...)` replaces `hudColors(...)`). Delete `MatrixDataStore.HUD_DYNAMIC_DEFAULT` and `MatrixDataStore.hudColors`.
 
-- [ ] **Step 4: Rewire call sites**
+- [x] **Step 4: Rewire call sites**
 
 - Delete the `LAYOUT_*`/`LAYOUT_TITLE_DEFAULT` block from `PreviewBridge.kt`; import from `HudPrefs`.
 - `MatrixWallpaperService.kt`: replace the `"KEEP//HUD"` literal with `HudPrefs.TITLE_DEFAULT`; use `HudPrefs.HUD_DYNAMIC_DEFAULT`, `HudPrefs.intDefault(...)` for `hudPos`/`hudX`/`hudScale`; use `HudPalette.colors`.
 - `SettingsScreen.kt`: replace `RAIN_INT_DEFS`/`RAIN_GLYPH_KEYS` with `RainPrefs.intDefaults`/`RainPrefs.glyphKeys`; use `HudPrefs.*` for layout tables, title default and `hudDynamic` default; use `HudPrefs.keyOf(...)` for `hud`, `title`, `order`, `redactIp`, and `el_*` so no raw key remains (O6).
 - `RainPreview.kt`: `HudPalette` for the dynamic guard? No — keep Compose colours there; only replace the default constant reference.
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `./gradlew :app:testDebugUnitTest`
 Expected: PASS, including the new `HudPaletteTest`.
 
-- [ ] **Step 6: Compile the app**
+- [x] **Step 6: Compile the app**
 
 Run: `./gradlew :app:assembleDebug`
 Expected: `BUILD SUCCESSFUL`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src/main app/src/test
@@ -224,7 +226,7 @@ git commit -m "refactor(prefs): single source for HUD/rain defaults, layout tabl
   - `HudLayout.place(surfaceW: Float, surfaceH: Float, textWidth: Float, lineCount: Int, textSize: Float, uX: Float, uPos: Float): Placement`
   - Factors fixed here and used by both call sites: `padX = textSize`, `padY = textSize * 0.6f`, `lineHeight = textSize * 1.35f`, `firstBaseline = panelTop + padY + textSize * 0.8f`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```kotlin
 class HudLayoutTest {
@@ -260,33 +262,33 @@ class HudLayoutTest {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'org.ghostrain.HudLayoutTest'`
 Expected: FAIL — `HudLayout` unresolved.
 
-- [ ] **Step 3: Implement `HudLayout.place`**
+- [x] **Step 3: Implement `HudLayout.place`**
 
 Panel width is `minOf(textWidth + 2 * padX, surfaceW)`; centre clamps to `panelWidth/2 .. surfaceW - panelWidth/2`; top clamps to `padY` only when the panel fits, otherwise `panelTop = 0f`; `lineCount <= 0` yields a zero-height panel with `panelLeft = 0f`.
 
-- [ ] **Step 4: Wire the engine**
+- [x] **Step 4: Wire the engine**
 
 `drawHud` measures the panel text as today, then calls `HudLayout.place(w.toFloat(), h.toFloat(), panelW, n, size, uX, uPos)` and draws the fill rect and baselines from `Placement`. Delete the inline clamp block.
 
-- [ ] **Step 5: Wire the preview**
+- [x] **Step 5: Wire the preview**
 
 `RainPreview` computes `textSize` in virtual-screen pixels, calls `HudLayout.place(sw.toFloat(), sh.toFloat(), panelW, lines.size, textSize, px, py)`, then maps `Placement` through `translate/scale` exactly as today. Delete the inline `bw/bh/bcx/bcy` clamp block.
 
-- [ ] **Step 6: Run tests and build**
+- [x] **Step 6: Run tests and build**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 Expected: PASS / `BUILD SUCCESSFUL`.
 
-- [ ] **Step 7: Manual verification**
+- [x] **Step 7: Manual verification**
 
 Install debug APK. Open Settings, set position to 0%/0% and 100%/100%, size 200%. Rotate to landscape. Confirm the HUD stays fully on screen in the preview and that the wallpaper (set it, then return) matches the preview.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add app/src/main app/src/test
@@ -306,7 +308,7 @@ git commit -m "fix(hud): one placement rule for engine and preview"
 - Consumes: `RainPrefs` (Task 2)
 - Produces: `RainSettings.fromSnapshot(s: Map<String, Any?>)` with every numeric field clamped; `fromMap` deleted (`fromPrefs` also deleted, Task 5 or here)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```kotlin
 @Test fun rainSpeedIsClamped() {
@@ -332,29 +334,29 @@ git commit -m "fix(hud): one placement rule for engine and preview"
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'org.ghostrain.PrefsLogicTest'`
 Expected: FAIL on the clamp assertions.
 
-- [ ] **Step 3: Implement clamping**
+- [x] **Step 3: Implement clamping**
 
 `fromSnapshot` reads each key through `RainPrefs.intDefault` and coerces into the `RainPrefs` range before deriving `speedMul`, `fontSizeMul`, `shimmer`, `hue`, `minLen`/`maxLen`, and `frameDelayMs`. Delete `fromPrefs`, the `android.content.SharedPreferences` import, and `fromMap`.
 
-- [ ] **Step 4: Point the UI at the same ranges**
+- [x] **Step 4: Point the UI at the same ranges**
 
 Every `HudSlider` call for rain keys uses `RainPrefs.intDefault(...)` for `value`, and `RainPrefs.SPEED_MIN/MAX` etc. for `min`/`max`. No numeric literal remains in the rain sliders.
 
-- [ ] **Step 5: Update the migrated test**
+- [x] **Step 5: Update the migrated test**
 
 `PrefsLogicTest.rainLenClampSwapsMinMax` calls `RainSettings.fromMap(...)`; change it to `RainSettings.fromSnapshot(mapOf(...))`.
 
-- [ ] **Step 6: Run tests and build**
+- [x] **Step 6: Run tests and build**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 Expected: PASS / `BUILD SUCCESSFUL`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src/main app/src/test
@@ -377,7 +379,7 @@ git commit -m "fix(rain): clamp every rain pref and single-source the ranges"
   - `MatrixDataStore` public API unchanged: `getBoolean/getInt/getString/snapshot/putBoolean/putInt/putString/addOnChangeListener/removeOnChangeListener/startup`
   - `MatrixDataStore.remove` and `MatrixDataStore.clear` deleted (no callers)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```kotlin
 class PrefWriteQueueTest {
@@ -404,33 +406,33 @@ class PrefWriteQueueTest {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'org.ghostrain.PrefWriteQueueTest'`
 Expected: FAIL — `PrefWriteQueue` unresolved.
 
-- [ ] **Step 3: Implement `PrefWriteQueue`**
+- [x] **Step 3: Implement `PrefWriteQueue`**
 
 One `Channel<T>(Channel.UNLIMITED)` and one consumer coroutine launched on `scope`, so application order equals submit order. `awaitIdle` awaits a `CompletableDeferred` belonging to the most recently submitted op (tracked under a lock); no pending op means immediate return.
 
-- [ ] **Step 4: Rewire `MatrixDataStore`**
+- [x] **Step 4: Rewire `MatrixDataStore`**
 
 Replace the six `io.launch` blocks with one `PrefWriteQueue<WriteOp>` built on the existing `io` scope, where `WriteOp` is `data class Put(val key: String, val value: Any)`. `applyOp` dispatches on the runtime type (`Boolean`/`Int`/`Long`/`Float`/`String` → the matching `*PreferencesKey`; anything else → `error("unsupported pref type")`). Keep the synchronous snapshot update and `notifyChanged(key)` before submitting. Wrap `applyOp` in `try/catch` that calls `android.util.Log.e("GhostRain", "pref write failed: ${op.key}", e)` (O4: failures are now visible, snapshot stays authoritative in-session).
 
-- [ ] **Step 5: Delete the dead API**
+- [x] **Step 5: Delete the dead API**
 
 Remove `remove(key)` and `clear()`. Run `grep -rn "MatrixDataStore.remove\|MatrixDataStore.clear" app/src` and confirm zero hits before deleting.
 
-- [ ] **Step 6: Run tests and build**
+- [x] **Step 6: Run tests and build**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 Expected: PASS / `BUILD SUCCESSFUL`.
 
-- [ ] **Step 7: Manual verification of the Review Focus case**
+- [x] **Step 7: Manual verification of the Review Focus case**
 
 Install debug. Drag "Rain speed" from 100 to 300 and press Home immediately. Reopen Settings. The slider shows 300.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add app/src/main app/src/test
@@ -456,7 +458,7 @@ git commit -m "fix(prefs): persist writes through one ordered writer"
   - `ProcStats.gib(bytes: Long): Long`
   - `ProcStats.uptime(seconds: Long): String` (`"3d 04:12"` or `"00:05"`)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```kotlin
 class ProcStatsTest {
@@ -510,29 +512,29 @@ class ProcStatsTest {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'org.ghostrain.ProcStatsTest'`
 Expected: FAIL — `ProcStats` unresolved.
 
-- [ ] **Step 3: Implement `ProcStats`**
+- [x] **Step 3: Implement `ProcStats`**
 
 Port the existing logic from the engine extension functions without changing output. `parseMeminfo` reads `MemTotal:`/`AnonPages:` by prefix and digit filter with no per-line `Regex` compilation (O9). `parseCpuLine` requires the trimmed line to start with `cpu ` and at least five tokens. `bar` keeps the existing `(pct * n + 50) / 100` rounding. `uptime` keeps `String.format(Locale.US, "%02d:%02d", ...)`.
 
-- [ ] **Step 4: Rewire the engine**
+- [x] **Step 4: Rewire the engine**
 
 `memInfo()`, `cpu()`, `bar()`, `gib()`, `uptime()` become thin file/clock readers that delegate to `ProcStats`. The engine keeps `cpuIdleLast`/`cpuTotalLast`/`cpuPercent` fields as `CpuSample` plus an `Int`.
 
-- [ ] **Step 5: Run tests and build**
+- [x] **Step 5: Run tests and build**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 Expected: PASS / `BUILD SUCCESSFUL`.
 
-- [ ] **Step 6: Manual verification**
+- [x] **Step 6: Manual verification**
 
 Set the wallpaper, enable CPU/RAM/DISK/BAT/UP. Values render in the same format as before and update once per second.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src/main app/src/test
@@ -557,7 +559,7 @@ git commit -m "refactor(stats): extract /proc parsing and stat formatting for te
   - `data class AddrCandidate(val kind: TransportKind, val host: String, val ipv6: Boolean)`
   - `NetFormat.pickAddress(candidates: List<AddrCandidate>, fallback: () -> String?): String?` — priority `WIFI v4 > OTHER v4 > CELL v4 > WIFI v6 > OTHER v6 > CELL v6`, then `fallback()`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```kotlin
 class NetFormatTest {
@@ -606,29 +608,29 @@ class NetFormatTest {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'org.ghostrain.NetFormatTest'`
 Expected: FAIL — `NetFormat` unresolved.
 
-- [ ] **Step 3: Implement `NetFormat`**
+- [x] **Step 3: Implement `NetFormat`**
 
 Port `prettyV6`/`expandV6` unchanged in behavior (strip `%zone`, expand `::`, 8 groups, `Integer.parseInt(..., 16) and 0xffff`). `pickAddress` scans candidates and returns the first non-null by priority order; prefer the first candidate encountered for a given priority.
 
-- [ ] **Step 4: Rewire the engine**
+- [x] **Step 4: Rewire the engine**
 
 `ip()` builds `List<AddrCandidate>` from `allNetworks` (skip VPN, classify Wi-Fi/Ethernet as WIFI, cellular as CELL, else OTHER) and calls `NetFormat.pickAddress(candidates) { fallbackIp() }`. Delete the six local `wV4/.../cV6` variables and the two helper methods.
 
-- [ ] **Step 5: Run tests and build**
+- [x] **Step 5: Run tests and build**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 Expected: PASS / `BUILD SUCCESSFUL`.
 
-- [ ] **Step 6: Manual verification**
+- [x] **Step 6: Manual verification**
 
 Enable the NET line. On Wi-Fi the line shows the Wi-Fi LAN address; with a VPN active the VPN address must not appear. Toggle airplane mode to confirm the `--` fallback.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src/main app/src/test
@@ -652,15 +654,15 @@ git commit -m "refactor(net): extract address priority and IPv6 formatting"
   - `fun shutdown()`
   - `fun orderKeys(): List<String>` (reads `HudPrefs.orderKeys` from `MatrixDataStore`)
 
-- [ ] **Step 1: Move the gathering code**
+- [x] **Step 1: Move the gathering code**
 
 Move `gatherStats`, `lineFor`, `elOn`, `netDetail`, `NetDetail`, `refreshDynamicColors`, `memInfo`, `cpu`, `ip`, `fallbackIp`, `uptime`, `bar`, `gib` from `MatrixEngine` into `StatsSource`. The engine keeps only: scheduling, `hud` array, paint values, and drawing.
 
-- [ ] **Step 2: Make the gather asynchronous and single-flight**
+- [x] **Step 2: Make the gather asynchronous and single-flight**
 
 `StatsSource` owns `Executors.newSingleThreadExecutor()`. `request` ignores a request while one is in flight. Results posted through `onMain.post { onResult(lines) }`. `shutdown()` calls `shutdownNow()`.
 
-- [ ] **Step 3: Fix the empty-HUD frame loop**
+- [x] **Step 3: Fix the empty-HUD frame loop**
 
 In `drawHud` replace
 
@@ -676,20 +678,20 @@ if (lastStats == 0L || now - lastStats > 1000) {
 
 set `lastStats = now` when a request is issued, and keep the `lastStats = 0` resets on visibility, lock change and network change. Remove the now-unused `hudDynamic`/`dynText`/`dynPanel` fields from the engine if no reference remains after the move.
 
-- [ ] **Step 4: Wire lifecycle**
+- [x] **Step 4: Wire lifecycle**
 
 `onCreate` constructs `StatsSource(applicationContext)`; `onDestroy` calls `shutdown()`. `drawHud` draws the last delivered `hud` array.
 
-- [ ] **Step 5: Build and run tests**
+- [x] **Step 5: Build and run tests**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 Expected: PASS / `BUILD SUCCESSFUL`.
 
-- [ ] **Step 6: Manual verification (Review Focus 4)**
+- [x] **Step 6: Manual verification (Review Focus 4)**
 
 Set the wallpaper. Disable every HUD element. Watch `top -H -p $(pidof org.ghostrain)` (or the CPU line in the HUD) for 30 s: no sustained CPU beyond the rain renderer, and no crash when all elements are off. Re-enable one element: it appears within ~1 s.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src/main
@@ -720,24 +722,24 @@ git commit -m "fix(engine): gather HUD stats off the frame thread and only once 
   - `SettingsControls.kt`: `internal fun DetailHeader(title, resetDescription, onReset)`, `internal fun HudSlider(label, value, min, max, suffix, onValue)`
   - `WallpaperActions.kt`: `internal fun setWallpaper(context)`, `internal fun isOurWallpaperActive(context): Boolean`, `internal fun currentVersionCode(context): Int`, `internal fun toast(context, text)`
 
-- [ ] **Step 1: Move code with no edits**
+- [x] **Step 1: Move code with no edits**
 
 Cut and paste each block into its new file, adding the imports it needs and the GPL SPDX header. No signatures change and no logic changes. Keep every `@Composable` `private` unless listed as `internal` above.
 
-- [ ] **Step 2: Resolve visibility**
+- [x] **Step 2: Resolve visibility**
 
 `SettingsScreen` calls `MainScreen`, `HudSection`, `RainSection`; `HudSection` calls `LayoutsRow`, `DetailHeader`, `HudSlider`, `PreviewBridge`; `RainSection` calls `DetailHeader`, `HudSlider`, `HueBar`, `PreviewBridge`. Mark cross-file declarations `internal`.
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `./gradlew :app:assembleDebug`
 Expected: `BUILD SUCCESSFUL`. `wc -l app/src/main/java/org/ghostrain/SettingsScreen.kt` is under 220 for the nav host; no file exceeds 500 lines.
 
-- [ ] **Step 4: Manual smoke test**
+- [x] **Step 4: Manual smoke test**
 
 Open Settings. Visit HUD, Rain, back. Change a slider, toggle an element, save a layout, load it, delete it. All behave as before.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/main
@@ -759,7 +761,7 @@ git commit -m "refactor(settings): split the settings screen into per-screen fil
 - Consumes: Task 9 file split
 - Produces: `SetupCard(resumed: Boolean, onChanged: () -> Unit)` — `prefsTick` parameter removed; `PreviewBridge(animating: Boolean, snapshotVersion: Int, modifier: Modifier)` unchanged
 
-- [ ] **Step 1: Stop the per-write IPC**
+- [x] **Step 1: Stop the per-write IPC**
 
 In `SetupCard`:
 
@@ -770,7 +772,7 @@ val active = remember(resumed) { isOurWallpaperActive(context) }
 
 Remove the `prefsTick` parameter from `SetupCard` and from its call in `MainScreen`. `MainScreen` keeps `prefsTick` for `PreviewBridge`.
 
-- [ ] **Step 2: Remove composition-time writes in `LayoutsRow`**
+- [x] **Step 2: Remove composition-time writes in `LayoutsRow`**
 
 Load-button handler owns the empty case:
 
@@ -783,24 +785,24 @@ Button(onClick = {
 
 Delete the `if (layouts.isEmpty()) { showPicker = false; toast(...) }` branch. Delete-dialog renders only inside `currentLayout?.let { name -> ... }`; delete the `if (name == null) { showDelete = false; toast(...) }` branch.
 
-- [ ] **Step 3: Persist the loaded-layout label**
+- [x] **Step 3: Persist the loaded-layout label**
 
 `currentLayout` becomes `rememberSaveable { mutableStateOf<String?>(null) }`.
 
-- [ ] **Step 4: Drop the no-op refresh statements**
+- [x] **Step 4: Drop the no-op refresh statements**
 
 Remove every `@Suppress("UNUSED_EXPRESSION") snapshotVersion` / `tick` statement line and its suppression in `HudSection`, `RainSection`, `PreviewBridge`, `RainPreview`. Rewrite the surrounding comments to say what the parameter actually does: a changed value defeats skipping so the screen recomposes after a pref write. Keep the parameters.
 
-- [ ] **Step 5: Build**
+- [x] **Step 5: Build**
 
 Run: `./gradlew :app:assembleDebug`
 Expected: `BUILD SUCCESSFUL`.
 
-- [ ] **Step 6: Manual verification**
+- [x] **Step 6: Manual verification**
 
 Drag each slider: labels follow the thumb and the preview updates. Rotate on the HUD screen after loading a layout: the button still shows the layout name. Open "Load layout" with no saved layouts: one toast, no dialog, no logcat warning about state writes during composition.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src/main
@@ -818,7 +820,7 @@ git commit -m "fix(settings): move IPC out of recomposition and composition-time
 - Consumes: nothing
 - Produces: `HueBar(hue: Int, onHue: (Int) -> Unit, modifier: Modifier)` unchanged signature, with adjustable semantics
 
-- [ ] **Step 1: Add semantics**
+- [x] **Step 1: Add semantics**
 
 On the `Canvas` modifier chain, after `contentDescription`, add:
 
@@ -833,16 +835,16 @@ setProgress { target ->
 
 Import `androidx.compose.ui.semantics.Role`, `ProgressBarRangeInfo`, `setProgress`, `role`.
 
-- [ ] **Step 2: Build**
+- [x] **Step 2: Build**
 
 Run: `./gradlew :app:assembleDebug`
 Expected: `BUILD SUCCESSFUL`.
 
-- [ ] **Step 3: Manual verification with TalkBack**
+- [x] **Step 3: Manual verification with TalkBack**
 
 Enable TalkBack. Focus the hue picker: it announces "Rain color hue picker, N degrees" and responds to swipe-up/swipe-down by changing the hue by a visible amount; the preview colour follows.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add app/src/main
@@ -861,7 +863,7 @@ git commit -m "fix(a11y): expose the hue picker as an adjustable slider"
 - Consumes: Task 9 split
 - Produces: every Compose-visible literal reads `stringResource(R.string.<key>)`; `RAIN_PRESETS` holds `@StringRes` name ids; `toast(context, text)` keeps a `String` parameter and callers pass `context.getString(R.string.<key>)`
 
-- [ ] **Step 1: Write the resource file**
+- [x] **Step 1: Write the resource file**
 
 ```xml
 <resources>
@@ -956,22 +958,22 @@ git commit -m "fix(a11y): expose the hue picker as an adjustable slider"
 
 `res/values` stays the only locale (the project ships no translations); this task does not add languages.
 
-- [ ] **Step 2: Replace the literals**
+- [x] **Step 2: Replace the literals**
 
 Replace each literal with `stringResource(R.string.<key>)` in composables and `context.getString(R.string.<key>)` in click handlers and `setWallpaper`. Element labels route through a `@StringRes` lookup in `labelFor`; glyph labels likewise in `glyphLabel`. `RAIN_PRESETS` becomes `Triple(R.string.rain_preset_classic, 120, 60)` etc. The `Reset $title` content description becomes `stringResource(R.string.reset_description, title)`.
 
 Leave untouched: `previewLines()` sample HUD strings, engine HUD lines, `"GhostRain"` log tags.
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `./gradlew :app:assembleDebug`
 Expected: `BUILD SUCCESSFUL` with no `HardcodedText` lint failures (no lint config exists, so this is compile-only).
 
-- [ ] **Step 4: Manual verification**
+- [x] **Step 4: Manual verification**
 
 Walk all three screens and both dialogs. Copy matches the previous build word for word, including the trailing `%` suffixes and the two-space gaps in the hue label.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/main
@@ -993,7 +995,7 @@ git commit -m "refactor(ui): move user-visible copy into strings.xml"
 - Consumes: `LayoutsRepo.load(raw: String?)` / `serialize(list: List<LayoutSnapshot>): String` unchanged
 - Produces: no code behavior change except deleting unused declarations
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```kotlin
 class LayoutsRepoTest {
@@ -1032,24 +1034,24 @@ class LayoutsRepoTest {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'org.ghostrain.LayoutsRepoTest'`
 Expected: at least one FAIL (the unknown-field serialization order or the legacy-shape union assertion); if all pass, keep the tests as regression coverage and note that in the commit body.
 
-- [ ] **Step 3: Fix what failed**
+- [x] **Step 3: Fix what failed**
 
 Keep `LayoutsRepo` behavior. If `unknownFieldsAreKept` fails on field order, serialize unknown fields after the known ones using a stable order taken from the loaded maps, then re-assert.
 
-- [ ] **Step 4: Rewrite the stale KDoc**
+- [x] **Step 4: Rewrite the stale KDoc**
 
 `LayoutsRepo`, `LayoutSnapshot`, `HudPrefs`, `MatrixDataStore`, `PreviewBridge`, `RainPreview` and the engine header: delete HOME/LOCK wording, `Task N`/`Phase N` plan references, and the `WALLPAPER_SPEC.md` reference. Describe single-config reality in two or three sentences each.
 
-- [ ] **Step 5: Delete remaining dead declarations**
+- [x] **Step 5: Delete remaining dead declarations**
 
 Confirm each with `grep -rn "<name>" app/src` first: any `MaterialTheme`-unreferenced leftovers, `compose-ui-tooling-preview` and `kotlin-gradle-plugin` aliases in `gradle/libs.versions.toml`, and any function whose only hit is its own declaration. Do not delete `ghost-rain.jks`, `keystore/`, or the `AGENTS.md` gitignore rule.
 
-- [ ] **Step 6: Stage the docs move**
+- [x] **Step 6: Stage the docs move**
 
 ```bash
 git add docs/specs docs/plans && git status --short docs
@@ -1057,12 +1059,12 @@ git add docs/specs docs/plans && git status --short docs
 
 Expected: the four files appear as renames (`R`), not add+delete pairs.
 
-- [ ] **Step 7: Run tests and build**
+- [x] **Step 7: Run tests and build**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 Expected: PASS / `BUILD SUCCESSFUL`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add app/src gradle docs
@@ -1083,7 +1085,7 @@ git commit -m "test(layouts): pin the layouts wire format; docs: describe single
 - Consumes: `versionCode = 25` in `app/build.gradle.kts`
 - Produces: CI that runs unit tests on the matching SDK and refuses to publish without a changelog
 
-- [ ] **Step 1: Match the SDK and add the test gate**
+- [x] **Step 1: Match the SDK and add the test gate**
 
 In `build.yml`: `packages:` becomes `platform-tools`, `platforms;android-37`, `build-tools;37.0.0`. Insert before "Build release APK":
 
@@ -1092,7 +1094,7 @@ In `build.yml`: `packages:` becomes `platform-tools`, `platforms;android-37`, `b
         run: bash ./gradlew :app:testDebugUnitTest
 ```
 
-- [ ] **Step 2: Guard the changelog**
+- [x] **Step 2: Guard the changelog**
 
 Insert after the test step:
 
@@ -1104,7 +1106,7 @@ Insert after the test step:
             || { echo "missing changelog for versionCode ${code}"; exit 1; }
 ```
 
-- [ ] **Step 3: Write the changelog**
+- [x] **Step 3: Write the changelog**
 
 `fastlane/metadata/android/en-US/changelogs/25.txt`:
 
@@ -1115,7 +1117,7 @@ opt-in Material You HUD colour. Rain settings apply instantly, and the
 HUD stays on screen at any position or size.
 ```
 
-- [ ] **Step 4: Configure R8 explicitly**
+- [x] **Step 4: Configure R8 explicitly**
 
 `app/build.gradle.kts`, in the `release` block:
 
@@ -1129,19 +1131,19 @@ proguardFiles(
 
 Create `app/proguard-rules.pro` containing only the GPL-style comment header documenting that no custom keeps are needed (manifest components and Compose consumer rules cover the app).
 
-- [ ] **Step 5: Build the release and verify**
+- [x] **Step 5: Build the release and verify**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleRelease`
 Expected: `BUILD SUCCESSFUL`, `app/build/outputs/apk/release/app-release.apk` exists.
 
 Install the release APK on the device, set the wallpaper, open Settings, save and load a layout, toggle every HUD element.
 
-- [ ] **Step 6: Lint the workflow locally**
+- [x] **Step 6: Lint the workflow locally**
 
 Run: `grep -n "android-37" .github/workflows/build.yml` and `grep -n "testDebugUnitTest" .github/workflows/build.yml`
 Expected: one hit each.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add .github app/build.gradle.kts app/proguard-rules.pro fastlane
@@ -1159,7 +1161,7 @@ git commit -m "ci: test on the real SDK level, gate releases on changelog, pin R
 - Consumes: `DataStoreMigrationTest`
 - Produces: latest stable 1.1.x line, or the current version if the upgrade regresses
 
-- [ ] **Step 1: Read the available versions**
+- [x] **Step 1: Read the available versions**
 
 ```bash
 curl -s https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/maven-metadata.xml \
@@ -1168,23 +1170,23 @@ curl -s https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-pre
 
 Expected: one version tag printed. Record it.
 
-- [ ] **Step 2: Bump the single line**
+- [x] **Step 2: Bump the single line**
 
 Set `datastorePreferences = "<that version>"` in `gradle/libs.versions.toml`. No other dependency changes in this commit.
 
-- [ ] **Step 3: Run the migration gate**
+- [x] **Step 3: Run the migration gate**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'org.ghostrain.DataStoreMigrationTest'`
 Expected: PASS. If it fails, revert the version, run the same test to confirm it passes on 1.0.0, and stop: report the regression instead of working around it.
 
-- [ ] **Step 4: Run the full gate and the app**
+- [x] **Step 4: Run the full gate and the app**
 
 Run: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
 Expected: PASS / `BUILD SUCCESSFUL`.
 
 Install and verify prefs survive a restart: change rain speed, force-stop, reopen, value persists.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add gradle/libs.versions.toml
@@ -1203,15 +1205,15 @@ git commit -m "chore(deps): bump datastore-preferences to <version>"
 - Consumes: `RainPrefs` (Task 2)
 - Produces: `RainRenderer` public API unchanged (`resize`, `draw`, `cell`)
 
-- [ ] **Step 1: Cache the glyph pool**
+- [x] **Step 1: Cache the glyph pool**
 
 Add private state built on `resize`/settings change: `glyphPool: CharArray` containing the enabled glyphs (katakana range expanded, digits, latin, symbols), and `glyphWeights` no longer needed. `randGlyph` becomes `glyphPool[rnd.nextInt(glyphPool.size)]`, falling back to `' '` when the pool is empty. Rebuild the pool when any `glyph*` flag changes; `draw` compares a cached settings fingerprint (`glyphKatakana, glyphDigits, glyphLatin, glyphSymbols`) and rebuilds once.
 
-- [ ] **Step 2: Cache per-column colours**
+- [x] **Step 2: Cache per-column colours**
 
 In `respawn`, alongside `brightness`, precompute `leadColor` per frame is still needed for hue changes, but body colours depend only on `brightness` and `hue`. Precompute one `IntArray` of colours per frame: 32 buckets, `Color.HSVToColor(255, floatArrayOf(hue, 1f, bucketValue))`, and index by `min(31, (brightness * 32).toInt())`.
 
-- [ ] **Step 3: Keep the existing visual contract**
+- [x] **Step 3: Keep the existing visual contract**
 
 Head glyph keeps saturation `0.30` and value `1.0`. Body keeps saturation `1.0` and the falloff `maxOf(0.08, (1 - j / denom)^1.4)`. Bucket colours must be within one HSV value step of the current per-glyph colour; note this in the commit body.
 
@@ -1221,7 +1223,7 @@ Run: `./gradlew :app:assembleDebug`
 
 On device, set the wallpaper with shimmer 100%, FPS 60. Compare a screen recording before and after: no visible banding, and `adb shell dumpsys gfxinfo org.ghostrain` (or the HUD CPU line) shows no worse frame cost. Delete `_lastSettings` fingerprint state in `onDestroy` if it holds no other references.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/src/main
