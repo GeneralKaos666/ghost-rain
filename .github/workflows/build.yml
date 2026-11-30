@@ -20,6 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+      KEYSTORE_STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+      KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+      KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
 
     steps:
       - uses: actions/checkout@v4
@@ -38,13 +41,17 @@ jobs:
             platforms;android-37
             build-tools;37.0.0
 
-      - name: Remove Termux-only aapt2 override
-        run: sed -i '/aapt2FromMavenOverride/d' gradle.properties
+      - name: Verify signing secrets
+        run: |
+          for name in KEYSTORE_B64 KEYSTORE_STORE_PASSWORD KEYSTORE_KEY_ALIAS KEYSTORE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "missing required signing secret: $name"
+              exit 1
+            fi
+          done
 
       - name: Set up keystore for signing
-        if: env.KEYSTORE_B64 != ''
         env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           SP: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
           KA: ${{ secrets.KEYSTORE_KEY_ALIAS }}
           KP: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
@@ -60,11 +67,14 @@ jobs:
       - name: Unit tests
         run: bash ./gradlew :app:testDebugUnitTest
 
-      - name: Verify release changelog
+      - name: Verify release changelog and tag
         run: |
           code=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)
           test -f "fastlane/metadata/android/en-US/changelogs/${code}.txt" \
             || { echo "missing changelog for versionCode ${code}"; exit 1; }
+          name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          test "v${name}" = "${{ inputs.tag }}" \
+            || { echo "tag ${{ inputs.tag }} does not match versionName v${name}"; exit 1; }
 
       - name: Build release APK
         run: bash ./gradlew assembleRelease
@@ -73,6 +83,23 @@ jobs:
         run: |
           ls -R app/build/outputs/apk/release/
           test -f app/build/outputs/apk/release/app-release.apk
+
+      - name: Verify APK signing certificate
+        env:
+          KA: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          SP: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+        run: |
+          expected=$(keytool -exportcert -keystore "$RUNNER_TEMP/ghost-rain.jks" \
+            -alias "$KA" -storepass "$SP" | openssl dgst -sha256 -r | awk '{print tolower($1)}')
+          APK=app/build/outputs/apk/release/app-release.apk
+          APKSIGNER="$ANDROID_SDK_ROOT/build-tools/37.0.0/apksigner"
+          [ -x "$APKSIGNER" ] || APKSIGNER=apksigner
+          actual=$("$APKSIGNER" verify --print-certs "$APK" \
+            | awk -F': ' '/certificate SHA-256 digest:/ {print tolower($NF)}')
+          echo "expected=$expected"
+          echo "actual=$actual"
+          [ -n "$expected" ] && [ "$expected" = "$actual" ] \
+            || { echo "APK certificate does not match the release keystore"; exit 1; }
 
       - name: Create GitHub Release
         env:
