@@ -61,9 +61,9 @@ class MatrixWallpaperService : WallpaperService() {
         private var hudPos = 0.5f
         private var hudX = 0.5f
         private var hudScale = 1.0f
-        private var hudDynamic = MatrixDataStore.HUD_DYNAMIC_DEFAULT
-        private var dynText = MatrixDataStore.LEGACY_TEXT_COLOR
-        private var dynPanel = MatrixDataStore.LEGACY_PANEL_COLOR
+        private var hudDynamic = HudPrefs.HUD_DYNAMIC_DEFAULT
+        private var dynText = HudPalette.LEGACY_TEXT_COLOR
+        private var dynPanel = HudPalette.LEGACY_PANEL_COLOR
         private lateinit var rainRenderer: RainRenderer
         private lateinit var rainSettings: RainSettings
 
@@ -130,11 +130,11 @@ class MatrixWallpaperService : WallpaperService() {
 
         private fun readPrefs() {
             showHud = MatrixDataStore.getBoolean("hud", true)
-            hudPos = MatrixDataStore.getInt("hudPos", 50) / 100f
-            hudX = MatrixDataStore.getInt("hudX", 50) / 100f
-            hudScale = MatrixDataStore.getInt("hudScale", 100) / 100f
+            hudPos = MatrixDataStore.getInt("hudPos", HudPrefs.intDefault("hudPos")) / 100f
+            hudX = MatrixDataStore.getInt("hudX", HudPrefs.intDefault("hudX")) / 100f
+            hudScale = MatrixDataStore.getInt("hudScale", HudPrefs.intDefault("hudScale")) / 100f
             hudDynamic = MatrixDataStore.getBoolean(
-                    HudPrefs.keyOf("hudDynamic"), MatrixDataStore.HUD_DYNAMIC_DEFAULT)
+                    HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
             rainSettings = RainSettings.fromSnapshot(MatrixDataStore.snapshot())
         }
 
@@ -205,8 +205,8 @@ class MatrixWallpaperService : WallpaperService() {
             // Opt-in Material You HUD (Phase 3): toggle OFF keeps
             // the legacy paint values byte-identical; toggle ON derives
             // text/panel from the system palette (refreshed above, ~1/sec).
-            val colors = if (hudDynamic) MatrixDataStore.hudColors(true, dynText, dynPanel)
-                    else MatrixDataStore.hudColors(false, 0, 0)
+            val colors = if (hudDynamic) HudPalette.colors(true, dynText, dynPanel)
+                    else HudPalette.colors(false, 0, 0)
             hudText.color = colors.text
             panel.color = colors.panel
             val n = hud.size
@@ -259,7 +259,7 @@ class MatrixWallpaperService : WallpaperService() {
         private fun lineFor(key: String, locked: Boolean): String? {
             return when (key) {
                 "title" -> HudLines.titleOrNull(
-                    MatrixDataStore.getString(HudPrefs.keyOf("title"), "KEEP//HUD")
+                    MatrixDataStore.getString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
                 )
                 "ram" -> {
                     try {

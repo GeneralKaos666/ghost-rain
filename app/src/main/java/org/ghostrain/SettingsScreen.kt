@@ -427,9 +427,9 @@ private fun HudSection(
         ) {
             Text("Show HUD overlay", modifier = Modifier.weight(1f))
             Switch(
-                    checked = MatrixDataStore.getBoolean("hud", true),
+                    checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hud"), true),
                     onCheckedChange = {
-                        MatrixDataStore.putBoolean("hud", it)
+                        MatrixDataStore.putBoolean(HudPrefs.keyOf("hud"), it)
                         onChanged()
                     }
             )
@@ -438,10 +438,10 @@ private fun HudSection(
         Spacer(modifier = Modifier.height(4.dp))
         Text("Title text:")
         OutlinedTextField(
-                value = MatrixDataStore.getString("title", LAYOUT_TITLE_DEFAULT)
-                        ?: LAYOUT_TITLE_DEFAULT,
+                value = MatrixDataStore.getString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
+                        ?: HudPrefs.TITLE_DEFAULT,
                 onValueChange = {
-                    MatrixDataStore.putString("title", it)
+                    MatrixDataStore.putString(HudPrefs.keyOf("title"), it)
                     onChanged()
                 },
                 singleLine = true,
@@ -484,9 +484,9 @@ private fun HudSection(
 
         Spacer(modifier = Modifier.height(4.dp))
         Text("HUD elements (check = show, arrows = reorder):")
-        val order = HudPrefs.orderKeys(MatrixDataStore.getString("order", HudPrefs.DEFAULT_ORDER))
+        val order = HudPrefs.orderKeys(MatrixDataStore.getString(HudPrefs.keyOf("order"), HudPrefs.DEFAULT_ORDER))
         for ((idx, key) in order.withIndex()) {
-            val elKey = "el_$key"
+            val elKey = HudPrefs.keyOf("el_$key")
             ListItem(
                     headlineContent = { Text(labelFor(key)) },
                     trailingContent = {
@@ -523,10 +523,10 @@ private fun HudSection(
         ) {
             Text("Redact IP on lock screen", modifier = Modifier.weight(1f))
             Switch(
-                    checked = MatrixDataStore.getBoolean("redactIp", true),
+                    checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("redactIp"), true),
                     onCheckedChange = { checked ->
                         if (checked) {
-                            MatrixDataStore.putBoolean("redactIp", true)
+                            MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), true)
                             onChanged()
                         } else {
                             showRedactConfirm = true
@@ -547,9 +547,9 @@ private fun HudSection(
                 )
             }
             Switch(
-                    checked = MatrixDataStore.getBoolean("hudDynamic", MatrixDataStore.HUD_DYNAMIC_DEFAULT),
+                    checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT),
                     onCheckedChange = {
-                        MatrixDataStore.putBoolean("hudDynamic", it)
+                        MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), it)
                         onChanged()
                     }
             )
@@ -570,7 +570,7 @@ private fun HudSection(
                 confirmButton = {
                     TextButton(
                             onClick = {
-                                MatrixDataStore.putBoolean("redactIp", false)
+                                MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), false)
                                 showRedactConfirm = false
                                 onChanged()
                             }
@@ -594,12 +594,12 @@ private fun HudSection(
                     TextButton(
                             onClick = {
                                 val prev = snapshotHud(currentLayout)
-                                for (k in LAYOUT_BOOLS) MatrixDataStore.putBoolean(k, true)
-                                for (i in LAYOUT_INTS.indices) {
-                                    MatrixDataStore.putInt(LAYOUT_INTS[i], LAYOUT_INT_DEFS[i])
+                                for (k in HudPrefs.LAYOUT_BOOLS) MatrixDataStore.putBoolean(k, true)
+                                for (i in HudPrefs.LAYOUT_INTS.indices) {
+                                    MatrixDataStore.putInt(HudPrefs.LAYOUT_INTS[i], HudPrefs.LAYOUT_INT_DEFAULTS[i])
                                 }
-                                MatrixDataStore.putString("title", LAYOUT_TITLE_DEFAULT)
-                                MatrixDataStore.putBoolean("hudDynamic", MatrixDataStore.HUD_DYNAMIC_DEFAULT)
+                                MatrixDataStore.putString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
+                                MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
                                 showReset = false
                                 onLayoutChange(null)
                                 onChanged()
@@ -623,18 +623,6 @@ private fun HudSection(
     }
 }
 
-/** Rain pref keys with their legacy defaults (global, not per-screen). */
-private val RAIN_INT_DEFS = mapOf(
-        "shimmer" to 60,
-        "rainSpeed" to 100,
-        "rainHue" to 120,
-        "rainFontSize" to 100,
-        "rainMinLen" to 6,
-        "rainMaxLen" to 32,
-        "rainFps" to 30
-)
-private val RAIN_GLYPH_KEYS = arrayOf("glyphKatakana", "glyphDigits", "glyphLatin", "glyphSymbols")
-
 /**
  * Color presets. Each writes `rainHue` + `shimmer` only — every other rain key
  * is left untouched. Classic is the legacy default pair.
@@ -650,9 +638,9 @@ private data class RainSnapshot(val ints: Map<String, Int>, val glyphs: Map<Stri
 
 private fun snapshotRain(): RainSnapshot {
     val ints = LinkedHashMap<String, Int>()
-    for ((k, d) in RAIN_INT_DEFS) ints[k] = MatrixDataStore.getInt(k, d)
+    for ((k, d) in RainPrefs.intDefaults) ints[k] = MatrixDataStore.getInt(k, d)
     val glyphs = LinkedHashMap<String, Boolean>()
-    for (k in RAIN_GLYPH_KEYS) glyphs[k] = MatrixDataStore.getBoolean(k, true)
+    for (k in RainPrefs.glyphKeys) glyphs[k] = MatrixDataStore.getBoolean(k, true)
     return RainSnapshot(ints, glyphs)
 }
 
@@ -662,8 +650,8 @@ private fun restoreRain(snap: RainSnapshot) {
 }
 
 private fun resetRain() {
-    for ((k, d) in RAIN_INT_DEFS) MatrixDataStore.putInt(k, d)
-    for (k in RAIN_GLYPH_KEYS) MatrixDataStore.putBoolean(k, true)
+    for ((k, d) in RainPrefs.intDefaults) MatrixDataStore.putInt(k, d)
+    for (k in RainPrefs.glyphKeys) MatrixDataStore.putBoolean(k, true)
 }
 
 /**
@@ -794,7 +782,7 @@ private fun RainSection(
 
         Spacer(modifier = Modifier.height(4.dp))
         Text("Glyph set:")
-        for (key in RAIN_GLYPH_KEYS) {
+        for (key in RainPrefs.glyphKeys) {
             Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -930,21 +918,21 @@ private data class HudSnapshot(
 
 private fun snapshotHud(currentLayout: String?): HudSnapshot {
     val bools = LinkedHashMap<String, Boolean>()
-    for (k in LAYOUT_BOOLS) bools[k] = MatrixDataStore.getBoolean(k, true)
+    for (k in HudPrefs.LAYOUT_BOOLS) bools[k] = MatrixDataStore.getBoolean(k, true)
     val ints = LinkedHashMap<String, Int>()
-    for (i in LAYOUT_INTS.indices) {
-        ints[LAYOUT_INTS[i]] = MatrixDataStore.getInt(LAYOUT_INTS[i], LAYOUT_INT_DEFS[i])
+    for (i in HudPrefs.LAYOUT_INTS.indices) {
+        ints[HudPrefs.LAYOUT_INTS[i]] = MatrixDataStore.getInt(HudPrefs.LAYOUT_INTS[i], HudPrefs.LAYOUT_INT_DEFAULTS[i])
     }
-    val title = MatrixDataStore.getString("title", LAYOUT_TITLE_DEFAULT) ?: LAYOUT_TITLE_DEFAULT
-    val dynamic = MatrixDataStore.getBoolean("hudDynamic", MatrixDataStore.HUD_DYNAMIC_DEFAULT)
+    val title = MatrixDataStore.getString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT) ?: HudPrefs.TITLE_DEFAULT
+    val dynamic = MatrixDataStore.getBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
     return HudSnapshot(bools, ints, title, dynamic, currentLayout)
 }
 
 private fun restoreHud(snap: HudSnapshot) {
     for ((k, v) in snap.bools) MatrixDataStore.putBoolean(k, v)
     for ((k, v) in snap.ints) MatrixDataStore.putInt(k, v)
-    MatrixDataStore.putString("title", snap.title)
-    MatrixDataStore.putBoolean("hudDynamic", snap.dynamic)
+    MatrixDataStore.putString(HudPrefs.keyOf("title"), snap.title)
+    MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), snap.dynamic)
 }
 
 /** Display label for an HUD element key (mirrors the legacy element rows). */
@@ -978,8 +966,8 @@ private fun moveOrder(
     swapped[idx] = swapped[j]
     swapped[j] = tmp
     MatrixDataStore.putString(
-            "order",
-            HudPrefs.mergeOrderOnSave(swapped, MatrixDataStore.getString("order", HudPrefs.DEFAULT_ORDER))
+            HudPrefs.keyOf("order"),
+            HudPrefs.mergeOrderOnSave(swapped, MatrixDataStore.getString(HudPrefs.keyOf("order"), HudPrefs.DEFAULT_ORDER))
     )
     onChanged()
 }
@@ -1003,30 +991,30 @@ private fun LayoutsRow(
             LayoutsRepo.load(MatrixDataStore.getString("layouts", "[]"))
 
     fun applySnapshot(s: LayoutSnapshot) {
-        for (k in LAYOUT_BOOLS) MatrixDataStore.putBoolean(k, s.bools[k] ?: true)
-        for (i in LAYOUT_INTS.indices) {
-            MatrixDataStore.putInt(LAYOUT_INTS[i], s.ints[LAYOUT_INTS[i]] ?: LAYOUT_INT_DEFS[i])
+        for (k in HudPrefs.LAYOUT_BOOLS) MatrixDataStore.putBoolean(k, s.bools[k] ?: true)
+        for (i in HudPrefs.LAYOUT_INTS.indices) {
+            MatrixDataStore.putInt(HudPrefs.LAYOUT_INTS[i], s.ints[HudPrefs.LAYOUT_INTS[i]] ?: HudPrefs.LAYOUT_INT_DEFAULTS[i])
         }
-        MatrixDataStore.putString("title", s.title.ifEmpty { LAYOUT_TITLE_DEFAULT })
-        MatrixDataStore.putBoolean("hudDynamic", s.bools["hudDynamic"] ?: MatrixDataStore.HUD_DYNAMIC_DEFAULT)
+        MatrixDataStore.putString(HudPrefs.keyOf("title"), s.title.ifEmpty { HudPrefs.TITLE_DEFAULT })
+        MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), s.bools["hudDynamic"] ?: HudPrefs.HUD_DYNAMIC_DEFAULT)
         onChanged()
     }
 
     fun saveLayout(name: String) {
         try {
             val bools = LinkedHashMap<String, Boolean>()
-            for (k in LAYOUT_BOOLS) bools[k] = MatrixDataStore.getBoolean(k, true)
-            bools["hudDynamic"] = MatrixDataStore.getBoolean("hudDynamic", MatrixDataStore.HUD_DYNAMIC_DEFAULT)
+            for (k in HudPrefs.LAYOUT_BOOLS) bools[k] = MatrixDataStore.getBoolean(k, true)
+            bools["hudDynamic"] = MatrixDataStore.getBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
             val ints = LinkedHashMap<String, Int>()
-            for (i in LAYOUT_INTS.indices) {
-                ints[LAYOUT_INTS[i]] = MatrixDataStore.getInt(LAYOUT_INTS[i], LAYOUT_INT_DEFS[i])
+            for (i in HudPrefs.LAYOUT_INTS.indices) {
+                ints[HudPrefs.LAYOUT_INTS[i]] = MatrixDataStore.getInt(HudPrefs.LAYOUT_INTS[i], HudPrefs.LAYOUT_INT_DEFAULTS[i])
             }
             val snapshot = LayoutSnapshot(
                     name = name,
                     bools = bools,
                     ints = ints,
-                    title = MatrixDataStore.getString("title", LAYOUT_TITLE_DEFAULT)
-                            ?: LAYOUT_TITLE_DEFAULT
+                    title = MatrixDataStore.getString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
+                            ?: HudPrefs.TITLE_DEFAULT
             )
             val out = loadLayouts().filter { it.name != name } + snapshot
             MatrixDataStore.putString("layouts", LayoutsRepo.serialize(out))
@@ -1048,10 +1036,10 @@ private fun LayoutsRow(
     }
 
     fun newLayout() {
-        for (k in LAYOUT_BOOLS) MatrixDataStore.putBoolean(k, true)
-        for (i in LAYOUT_INTS.indices) MatrixDataStore.putInt(LAYOUT_INTS[i], LAYOUT_INT_DEFS[i])
-        MatrixDataStore.putString("title", LAYOUT_TITLE_DEFAULT)
-        MatrixDataStore.putBoolean("hudDynamic", MatrixDataStore.HUD_DYNAMIC_DEFAULT)
+        for (k in HudPrefs.LAYOUT_BOOLS) MatrixDataStore.putBoolean(k, true)
+        for (i in HudPrefs.LAYOUT_INTS.indices) MatrixDataStore.putInt(HudPrefs.LAYOUT_INTS[i], HudPrefs.LAYOUT_INT_DEFAULTS[i])
+        MatrixDataStore.putString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
+        MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
         onLayoutChange(null)
         onChanged()
         toast(context, "New config")

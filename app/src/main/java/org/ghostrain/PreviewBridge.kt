@@ -10,15 +10,9 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Screen-agnostic layout keys (a layout = a snapshot of these for one
- * screen). Mirrors the legacy `SettingsActivity` `L_BOOL`/`L_INT` tables so
- * [LayoutsRow] reads/writes the same prefs the engine renders.
+ * screen) live in [HudPrefs]; this file owns the preview plumbing shared by
+ * all three screens.
  */
-internal val LAYOUT_BOOLS = arrayOf(
-        "hud", "el_title", "el_ram", "el_disk", "el_bat", "el_cpu", "el_net", "el_up", "redactIp"
-)
-internal val LAYOUT_INTS = arrayOf("hudX", "hudPos", "hudScale")
-internal val LAYOUT_INT_DEFS = intArrayOf(50, 50, 100)
-internal const val LAYOUT_TITLE_DEFAULT = "KEEP//HUD"
 
 /**
  * Sample HUD lines for the preview, mirroring the legacy `sampleLine()`:
@@ -34,7 +28,7 @@ internal fun previewLines(): Array<String> {
             if (!MatrixDataStore.getBoolean(keyOf("el_$key"), true)) continue
             val line = when (key) {
                 "title" -> HudLines.titleOrNull(
-                    MatrixDataStore.getString(keyOf("title"), LAYOUT_TITLE_DEFAULT)
+                    MatrixDataStore.getString(keyOf("title"), HudPrefs.TITLE_DEFAULT)
                 )
                 "ram" -> "RAM  [####\u00B7\u00B7\u00B7\u00B7] 62%"
                 "disk" -> "DISK [######\u00B7\u00B7] 92/128G"

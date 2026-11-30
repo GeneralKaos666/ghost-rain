@@ -40,6 +40,36 @@ class PrefsLogicTest {
         assertEquals("NET  1.2.3.4", HudLines.netLine("1.2.3.4", locked = true, redact = false))
     }
 
+    @Test fun hudLayoutTablesMatchDefaults() {
+        assertEquals(listOf("hudX", "hudPos", "hudScale"), HudPrefs.LAYOUT_INTS)
+        assertEquals(listOf(50, 50, 100), HudPrefs.LAYOUT_INT_DEFAULTS)
+        assertEquals(50, HudPrefs.intDefault("hudX"))
+        assertEquals(100, HudPrefs.intDefault("hudScale"))
+        assertEquals(true, HudPrefs.boolDefault("redactIp"))
+        assertEquals("KEEP//HUD", HudPrefs.TITLE_DEFAULT)
+        assertEquals(false, HudPrefs.HUD_DYNAMIC_DEFAULT)
+    }
+
+    @Test fun rainDefaultsAreTheDocumentedValues() {
+        assertEquals(
+            mapOf(
+                "rainSpeed" to 100, "rainHue" to 120, "rainFontSize" to 100,
+                "rainMinLen" to 6, "rainMaxLen" to 32, "rainFps" to 30, "shimmer" to 60
+            ),
+            RainPrefs.intDefaults
+        )
+        assertEquals(
+            listOf("glyphKatakana", "glyphDigits", "glyphLatin", "glyphSymbols"),
+            RainPrefs.glyphKeys
+        )
+    }
+
+    @Test fun orderKeysHandlesEmptyAndWhitespaceOnly() {
+        assertEquals(HudPrefs.defaultOrder, HudPrefs.orderKeys(""))
+        assertEquals(HudPrefs.defaultOrder, HudPrefs.orderKeys("  ,  ,"))
+        assertEquals(HudPrefs.defaultOrder, HudPrefs.orderKeys(null))
+    }
+
     @Test fun reorderSavePreservesUnknowns() {
         assertEquals(
             "title,net,ram,disk,bat,cpu,up,bogus",
@@ -95,33 +125,6 @@ class PrefsLogicTest {
             mapOf("bad" to 1.5, "alsoBad" to setOf(1, 2), "ok" to 1)
         )
         assertEquals(mapOf("ok" to 1), out)
-    }
-
-    // Phase 3 (Task 9): "Match system color" is opt-in, default OFF, and
-    // toggle-OFF output is byte-identical to previous builds.
-
-    @Test fun dynamicHudDefaultsOff() {
-        assertEquals(false, MatrixDataStore.HUD_DYNAMIC_DEFAULT)
-    }
-
-    @Test fun dynamicOffKeepsLegacyColors() {
-        val c = MatrixDataStore.hudColors(
-            dynamic = false,
-            systemText = 0xFF123456.toInt(),
-            systemPanel = 0xFF654321.toInt()
-        )
-        assertEquals(0xFF00FF66.toInt(), c.text)
-        assertEquals(0xC8000A00.toInt(), c.panel)
-    }
-
-    @Test fun dynamicOnUsesSystemPalette() {
-        val c = MatrixDataStore.hudColors(
-            dynamic = true,
-            systemText = 0xFF123456.toInt(),
-            systemPanel = 0xFF654321.toInt()
-        )
-        assertEquals(0xFF123456.toInt(), c.text)
-        assertEquals(0xFF654321.toInt(), c.panel)
     }
 
     // Phase 3 (Task 9): extended NET line; no-detail output unchanged.

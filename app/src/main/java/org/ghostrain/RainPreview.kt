@@ -65,7 +65,7 @@ fun RainPreview(
     // Per-screen opt-in Material You HUD: OFF keeps the legacy green paint
     // values (identical to the wallpaper engine defaults); ON follows the
     // Compose palette (the engine resolves the equivalent system accents).
-    val dynamic = MatrixDataStore.getBoolean("hudDynamic", MatrixDataStore.HUD_DYNAMIC_DEFAULT)
+    val dynamic = MatrixDataStore.getBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
     val scheme = MaterialTheme.colorScheme
     val previewText = if (dynamic) scheme.primary else Color(0xFF00FF66)
     val previewFill = if (dynamic) scheme.surfaceVariant.copy(alpha = 0.78f) else Color(0x3300FF66)

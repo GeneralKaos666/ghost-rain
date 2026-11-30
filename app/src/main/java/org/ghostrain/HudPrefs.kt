@@ -17,6 +17,40 @@ object HudPrefs {
     /** The canonical element keys, in [DEFAULT_ORDER] sequence. */
     val defaultOrder: List<String> = DEFAULT_ORDER.split(",")
 
+    /** Title placeholder shown when the title pref is empty. */
+    const val TITLE_DEFAULT = "KEEP//HUD"
+
+    /** Opt-in "Match system color" HUD palette. OFF keeps the legacy colors. */
+    const val HUD_DYNAMIC_DEFAULT = false
+
+    /**
+     * Boolean prefs a named layout snapshots, in save order. Every entry
+     * defaults to `true`; `hudDynamic` is snapshotted separately because its
+     * default is `false`.
+     */
+    val LAYOUT_BOOLS: List<String> = listOf(
+            "hud", "el_title", "el_ram", "el_disk", "el_bat", "el_cpu", "el_net",
+            "el_up", "redactIp"
+    )
+
+    /** Integer prefs a named layout snapshots, paired with [LAYOUT_INT_DEFAULTS]. */
+    val LAYOUT_INTS: List<String> = listOf("hudX", "hudPos", "hudScale")
+
+    /** Defaults for [LAYOUT_INTS], same order and same length by construction. */
+    val LAYOUT_INT_DEFAULTS: List<Int> = listOf(50, 50, 100)
+
+    private val layoutIntDefaults: Map<String, Int> =
+            LAYOUT_INTS.zip(LAYOUT_INT_DEFAULTS).toMap()
+
+    private val layoutBoolDefaults: Map<String, Boolean> =
+            LAYOUT_BOOLS.associateWith { true }
+
+    /** Default for a layout integer pref; 0 for an unknown key. */
+    fun intDefault(key: String): Int = layoutIntDefaults[key] ?: 0
+
+    /** Default for a layout boolean pref; `true` for an unknown key. */
+    fun boolDefault(key: String): Boolean = layoutBoolDefaults[key] ?: true
+
     /**
      * Pref key for [base]. Single HUD config since HOME/LOCK split removal:
      * the base key itself (legacy `*Lock` variants stay dormant in storage).
