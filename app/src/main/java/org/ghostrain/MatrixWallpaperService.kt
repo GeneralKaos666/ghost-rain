@@ -70,8 +70,7 @@ class MatrixWallpaperService : WallpaperService() {
         private var lastStats = 0L
         private var lastLocked = false
         private var hud = emptyArray<String>()
-        private var cpuIdleLast = -1L
-        private var cpuTotalLast = -1L
+        private var cpuPrev: ProcStats.CpuSample? = null
         private var cpuPercent = -1
 
         private val frame: Runnable = object : Runnable {
@@ -260,7 +259,7 @@ class MatrixWallpaperService : WallpaperService() {
                             used = mi.totalMem - mi.availMem
                         }
                         val pct = (used * 100 / maxOf(1L, total)).toInt()
-                        "RAM  ${bar(pct)} $pct%"
+                        "RAM  ${ProcStats.bar(pct)} $pct%"
                     } catch (_: Exception) { null }
                 }
                 "disk" -> {
@@ -269,7 +268,7 @@ class MatrixWallpaperService : WallpaperService() {
                         val total = fs.totalBytes
                         val free = fs.availableBytes
                         val pct = ((total - free) * 100 / maxOf(1L, total)).toInt()
-                        "DISK ${bar(pct)} ${gib(total - free)}/${gib(total)}G"
+                        "DISK ${ProcStats.bar(pct)} ${ProcStats.gib(total - free)}/${ProcStats.gib(total)}G"
                     } catch (_: Exception) { null }
                 }
                 "bat" -> {
@@ -282,7 +281,7 @@ class MatrixWallpaperService : WallpaperService() {
                             val chg = status == BatteryManager.BATTERY_STATUS_CHARGING
                                     || status == BatteryManager.BATTERY_STATUS_FULL
                             val pct = (lvl * 100 / maxOf(1, scale)).toInt()
-                            "BAT  ${bar(pct)} $pct%" + if (chg) " +" else ""
+                            "BAT  ${ProcStats.bar(pct)} $pct%" + if (chg) " +" else ""
                         } else null
                     } catch (_: Exception) { null }
                 }
@@ -298,7 +297,7 @@ class MatrixWallpaperService : WallpaperService() {
                         signalLevel = detail.signalLevel
                     )
                 }
-                "up" -> "UP   ${uptime()}"
+                "up" -> "UP   ${ProcStats.uptime(SystemClock.elapsedRealtime() / 1000)}"
                 else -> null
             }
         }
@@ -358,16 +357,6 @@ class MatrixWallpaperService : WallpaperService() {
             }
         }
 
-        private fun bar(pct: Int): String {
-            val n = 8
-            val f = maxOf(0, minOf(n, (pct * n + 50) / 100))
-            val s = StringBuilder("[")
-            for (i in 0 until n) s.append(if (i < f) '#' else '\u00B7')   // '#'=full, middle-dot=empty
-            return s.append(']').toString()
-        }
-
-        private fun gib(bytes: Long): Long = bytes / (1024L * 1024L * 1024L)
-
         /**
          * Returns {MemTotal, usedKb} from /proc/meminfo. "Used" = AnonPages (anonymous app
          * memory), which matches the figure Android/GrapheneOS Settings reports as
@@ -376,30 +365,10 @@ class MatrixWallpaperService : WallpaperService() {
         private fun memInfo(): LongArray? {
             try {
                 RandomAccessFile("/proc/meminfo", "r").use { r ->
-                    var total = -1L
-                    var anon = -1L
-                    var line: String?
-                    while (r.readLine().also { line = it } != null) {
-                        val l = line!!
-                        if (l.startsWith("MemTotal:")) total = l.replace(Regex("[^0-9]"), "").toLong()
-                        else if (l.startsWith("AnonPages:")) anon = l.replace(Regex("[^0-9]"), "").toLong()
-                        if (total >= 0 && anon >= 0) break
-                    }
-                    if (total > 0 && anon >= 0) return longArrayOf(total, anon)
+                    return ProcStats.parseMeminfo(generateSequence { r.readLine() })
                 }
             } catch (_: Exception) { }
             return null
-        }
-
-        private fun uptime(): String {
-            val s = SystemClock.elapsedRealtime() / 1000
-            val d = s / 86400
-            var rem = s % 86400
-            val hh = rem / 3600
-            rem %= 3600
-            val mm = rem / 60
-            return if (d > 0) "${d}d " + String.format(Locale.US, "%02d:%02d", hh, mm)
-            else String.format(Locale.US, "%02d:%02d", hh, mm)
         }
 
         // allNetworks is deprecated with no enumeration replacement; the
@@ -518,21 +487,10 @@ class MatrixWallpaperService : WallpaperService() {
         private fun cpu(): String {
             try {
                 RandomAccessFile("/proc/stat", "r").use { r ->
-                    val line = r.readLine()
-                    if (line != null && line.startsWith("cpu")) {
-                        val t = line.trim().split("\\s+".toRegex())
-                        val idle = t[4].toLong()
-                        var total = 0L
-                        for (i in 1 until t.size) total += t[i].toLong()
-                        if (cpuTotalLast >= 0) {
-                            val dt = total - cpuTotalLast
-                            val di = idle - cpuIdleLast
-                            if (dt > 0) cpuPercent = ((dt - di) * 100 / dt).toInt()
-                        }
-                        cpuTotalLast = total
-                        cpuIdleLast = idle
-                        if (cpuPercent >= 0) return "CPU  ${bar(cpuPercent)} $cpuPercent%"
-                    }
+                    val sample = ProcStats.parseCpuLine(r.readLine() ?: return@use) ?: return@use
+                    cpuPercent = ProcStats.cpuPercent(cpuPrev, sample)
+                    cpuPrev = sample
+                    if (cpuPercent >= 0) return "CPU  ${ProcStats.bar(cpuPercent)} $cpuPercent%"
                 }
             } catch (_: Exception) { }
             return "CPU  ${Runtime.getRuntime().availableProcessors()} cores"
