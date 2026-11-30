@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -79,27 +80,21 @@ private fun BackupRow(snacks: SnackbarHostState) {
     val exportLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        try {
+        scope.runBackup(snacks, savedText, errorText) {
             val json = SettingsBackup.serialize(MatrixDataStore.snapshot()).toByteArray()
             context.contentResolver.openOutputStream(uri)?.use { it.write(json) }
                     ?: error("null output stream")
-            scope.launch { snacks.showSnackbar(savedText) }
-        } catch (_: Exception) {
-            scope.launch { snacks.showSnackbar(errorText) }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        try {
+        scope.runBackup(snacks, loadedText, errorText) {
             val raw = context.contentResolver.openInputStream(uri)?.use {
                 it.bufferedReader().readText()
             } ?: error("null input stream")
-            val entries = SettingsBackup.parse(raw)
-            MatrixDataStore.putAll(entries)
-            scope.launch { snacks.showSnackbar(loadedText) }
-        } catch (_: Exception) {
-            scope.launch { snacks.showSnackbar(errorText) }
+            // parse throws before any write, so a bad file cannot apply half a map.
+            MatrixDataStore.putAll(SettingsBackup.parse(raw))
         }
     }
 
@@ -120,6 +115,21 @@ private fun BackupRow(snacks: SnackbarHostState) {
                 }
             }
         }
+    }
+}
+
+/** Show one result snackbar for a backup action, success or failure. */
+private fun CoroutineScope.runBackup(
+        snacks: SnackbarHostState,
+        success: String,
+        failure: String,
+        action: () -> Unit
+) {
+    try {
+        action()
+        launch { snacks.showSnackbar(success) }
+    } catch (_: Exception) {
+        launch { snacks.showSnackbar(failure) }
     }
 }
 
@@ -155,13 +165,13 @@ private fun SetupCard(resumed: Boolean) {
     // predates this tracking, or set via the system picker): assume the running
     // build is current instead of nagging once for no reason.
     LaunchedEffect(active, current) {
-        if (active && MatrixDataStore.getInt("lastAppliedVersion", -1) == -1) {
-            MatrixDataStore.putInt("lastAppliedVersion", current)
+        if (active && MatrixDataStore.getInt(AppPrefs.LAST_APPLIED_VERSION, -1) == -1) {
+            MatrixDataStore.putInt(AppPrefs.LAST_APPLIED_VERSION, current)
         }
     }
-    val rawStored = MatrixDataStore.getInt("lastAppliedVersion", -1)
+    val rawStored = MatrixDataStore.getInt(AppPrefs.LAST_APPLIED_VERSION, -1)
     val stored = if (active && rawStored == -1) current else rawStored
-    val dismissed = MatrixDataStore.getInt("updatePromptDismissed", -1)
+    val dismissed = MatrixDataStore.getInt(AppPrefs.UPDATE_PROMPT_DISMISSED, -1)
 
     Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
         Text(stringResource(R.string.setup_heading), style = MaterialTheme.typography.titleMedium)
@@ -173,7 +183,7 @@ private fun SetupCard(resumed: Boolean) {
                     text = stringResource(R.string.setup_update_prompt, current),
                     dismissLabel = stringResource(R.string.action_later),
                     onDismiss = {
-                        MatrixDataStore.putInt("updatePromptDismissed", current)
+                        MatrixDataStore.putInt(AppPrefs.UPDATE_PROMPT_DISMISSED, current)
                     }
             )
         }
@@ -184,7 +194,7 @@ private fun SetupCard(resumed: Boolean) {
                     // system picker gives no completion signal, so a cancelled
                     // picker behaves like tapping "Later" (prompt suppressed
                     // until the next version bump).
-                    MatrixDataStore.putInt("lastAppliedVersion", currentVersionCode(context))
+                    MatrixDataStore.putInt(AppPrefs.LAST_APPLIED_VERSION, currentVersionCode(context))
                     setWallpaper(context)
                 },
                 modifier = Modifier.fillMaxWidth()

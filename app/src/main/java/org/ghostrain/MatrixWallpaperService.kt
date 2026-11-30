@@ -106,9 +106,14 @@ class MatrixWallpaperService : WallpaperService() {
         // (Settings writes land in the snapshot synchronously, so the engine
         // sees them on the next frame at the latest — this listener rebuilds
         // immediately, exactly like before).
-        private val repoListener: (String?) -> Unit = { key ->
+        private val repoListener: (String?) -> Unit = { _ ->
+            // Batches notify with a null key, so detect the font change from the
+            // snapshot instead of relying on the changed-key argument.
+            val oldFontMul = rainSettings.fontSizeMul
             readPrefs()
-            if ("rainFontSize" == key && w > 0 && h > 0) rainRenderer.setFontSize(rainSettings)
+            if (oldFontMul != rainSettings.fontSizeMul && w > 0 && h > 0) {
+                rainRenderer.setFontSize(rainSettings)
+            }
         }
 
         private fun readPrefs() {

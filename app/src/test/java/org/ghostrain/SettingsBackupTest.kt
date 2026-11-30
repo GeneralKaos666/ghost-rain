@@ -62,6 +62,21 @@ class SettingsBackupTest {
         }
     }
 
+    @Test fun fractionalVersionThrows() {
+        try {
+            SettingsBackup.parse("""{"format":"ghost-rain-settings","version":1.5,"values":{}}""")
+            throw AssertionError("expected IllegalArgumentException")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+    }
+
+    @Test fun outOfRangeIntegersStayLong() {
+        val big = Long.MAX_VALUE
+        val parsed = SettingsBackup.parse(SettingsBackup.serialize(mapOf("big" to big)))
+        assertEquals(big, parsed["big"])
+    }
+
     @Test fun numbersRetainTheirKind() {
         val parsed = SettingsBackup.parse(
                 """{"format":"ghost-rain-settings","version":1,"values":{"i":7,"f":2.5}}""")

@@ -1,7 +1,7 @@
 # Follow-up Quality, Release Safety, and Settings Backup Design
 
 **Date:** 2026-11-29
-**Status:** approved for planning
+**Status:** implemented and verified on 2026-11-29; one manual on-device frame-timing check remains.
 **Scope:** all ten findings from the 2026-11-29 repo review, including PR checks and settings export/import.
 
 ## Goal
@@ -120,9 +120,9 @@ Three independent sub-projects, landed in order:
 
 - Add pure `SettingsBackup.kt`:
   - `const val FORMAT = "ghost-rain-settings"` and `const val VERSION = 1`.
-  - `fun serialize(snapshot: Map<String, Any?>): String` — emits `{"format":"ghost-rain-settings","version":1,"values":{...}}`. Values retain Boolean/Int/Long/Float/String types. Exclude `lastAppliedVersion` and `updatePromptDismissed`. Unsupported or null values are skipped.
+  - `fun serialize(snapshot: Map<String, Any?>): String` — emits `{"format":"ghost-rain-settings","version":1,"values":{...}}`. Values retain Boolean/Int/Long/Float/String types: JSON integers within `Int` range parse back as `Int` (the app's common case), larger integers as `Long`, decimals as `Float`. Exclude `lastAppliedVersion` and `updatePromptDismissed`. Unsupported or null values are skipped.
   - `fun parse(raw: String): Map<String, Any>` — validates format and version, returns only supported typed entries, and throws `IllegalArgumentException` with a short reason on invalid format/version/value container.
-- Unknown keys are preserved so dormant legacy keys survive a round trip.
+- Unknown keys are preserved so dormant legacy keys survive a round trip. `version` must be an integral JSON number equal to `1`; `1.5` is rejected.
 - `SettingsBackupTest` pins round-trip, exclusion of tracking keys, unknown-key preservation, malformed input, wrong format, and unsupported version.
 
 ### C4. Export/import UI

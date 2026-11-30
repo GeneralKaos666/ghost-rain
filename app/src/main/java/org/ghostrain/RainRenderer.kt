@@ -69,7 +69,7 @@ class RainRenderer(private val density: Float) {
     private val rnd = Random()
 
     // Cached weighted glyph pool; rebuilt only when the enabled flags change.
-    private var glyphFlags = -1
+    private var glyphMask = -1
     private var glyphPool = CharArray(0)
 
     private val rain = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -112,10 +112,10 @@ class RainRenderer(private val density: Float) {
     }
 
     /**
-     * Change glyph size without respawning existing columns: positions and
-     * speeds scale with the cell size, glyphs and brightness stay put, and
-     * only newly added columns are created. Used while dragging the font-size
-     * slider so the rain keeps falling continuously.
+     * Change glyph size without respawning existing columns: positions scale
+     * with the cell size, while speed stays pixel-based like a fresh respawn.
+     * Glyphs and brightness stay put, and only newly added columns are created.
+     * Used while dragging the font-size slider so rain keeps falling continuously.
      */
     fun setFontSize(s: RainSettings) {
         val glyphs = cellGlyphs
@@ -136,7 +136,9 @@ class RainRenderer(private val density: Float) {
         val newBrights = Array(newCols) { FloatArray(0) }
         for (i in 0 until keep) {
             newHeadY[i] = RainGeometry.rescale(headY[i], cell, newCell)
-            newSpeed[i] = RainGeometry.rescale(speed[i], cell, newCell)
+            // respawn() derives speed from h and speedMul, never from cell.
+            // Rescaling here would make a drag fall faster than a fresh build.
+            newSpeed[i] = speed[i]
             newLen[i] = len[i]
             newGlyphs[i] = glyphs[i]
             newBrights[i] = brights[i]
@@ -204,8 +206,8 @@ class RainRenderer(private val density: Float) {
                 (if (s.glyphDigits) 2 else 0) or
                 (if (s.glyphLatin) 4 else 0) or
                 (if (s.glyphSymbols) 8 else 0)
-        if (flags == glyphFlags) return
-        glyphFlags = flags
+        if (flags == glyphMask) return
+        glyphMask = flags
         glyphPool = RainGlyphs.pool(
                 s.glyphKatakana, s.glyphDigits, s.glyphLatin, s.glyphSymbols)
     }

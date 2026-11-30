@@ -18,7 +18,7 @@
 
 ## Preferences
 
-- `HudPrefs`, `RainPrefs`, and `RainSettings.fromSnapshot` are the single sources of pref keys, defaults, and ranges. Change a key or default in one place only.
+- `HudPrefs`, `RainPrefs`, `AppPrefs`, and `RainSettings.fromSnapshot` are the single sources of pref keys, defaults, and ranges. Change a key or default in one place only.
 - There is one HUD config (`keyOf(base)`); legacy `*Lock` keys stay dormant in storage. All rain settings and element `order` are global.
 - Pref writes go through `MatrixDataStore` and `PrefWriteQueue`, in submission order. Unknown `order` tokens round-trip verbatim; never persist a filtered order bare.
 - Named layouts are JSON snapshots in the `layouts` pref. Keep that wire format compatible with older builds.

@@ -12,7 +12,7 @@ object SettingsBackup {
     const val FORMAT = "ghost-rain-settings"
     const val VERSION = 1
 
-    private val EXCLUDED = setOf("lastAppliedVersion", "updatePromptDismissed")
+    private val EXCLUDED = setOf(AppPrefs.LAST_APPLIED_VERSION, AppPrefs.UPDATE_PROMPT_DISMISSED)
 
     fun serialize(snapshot: Map<String, Any?>): String {
         val sb = StringBuilder("{\"format\":")
@@ -41,7 +41,12 @@ object SettingsBackup {
         if (root["format"] != FORMAT) throw IllegalArgumentException("Unknown backup format")
         val version = root["version"] as? Number
                 ?: throw IllegalArgumentException("Missing backup version")
-        if (version.toInt() != VERSION) throw IllegalArgumentException("Unsupported backup version")
+        if (version !is Int && version !is Long) {
+            throw IllegalArgumentException("Backup version must be an integer")
+        }
+        if (version.toLong() != VERSION.toLong()) {
+            throw IllegalArgumentException("Unsupported backup version")
+        }
         @Suppress("UNCHECKED_CAST")
         val values = root["values"] as? Map<*, *>
                 ?: throw IllegalArgumentException("Missing backup values")
@@ -53,7 +58,9 @@ object SettingsBackup {
                 is String -> out[key] = value
                 is Long, is Int -> {
                     val n = value.toLong()
-                    if (n in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) out[key] = n.toInt()
+                    // JSON has no integer width: in-range values normalize to
+                    // Int (the app's common case); larger ones stay Long.
+                    out[key] = if (n in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) n.toInt() else n
                 }
                 is Number -> out[key] = value.toFloat()
                 else -> Unit // null or nested value: skip, never fail the whole import
