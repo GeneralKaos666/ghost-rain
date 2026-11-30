@@ -1,6 +1,6 @@
 # Follow-up Quality and Backup Implementation Plan
 
-> **Status:** all ten tasks shipped and verified on 2026-11-29. Unit tests, debug build, release build, and local APK certificate check pass. The frame-cost half of the on-device rain check also passed on 2026-11-29; the visual banding half still needs human eyes.
+> **Status:** all ten tasks shipped and verified on 2026-11-29. Unit tests, debug build, release build, local APK certificate check, and the on-device rain check all pass.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
