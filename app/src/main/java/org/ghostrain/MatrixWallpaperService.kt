@@ -108,7 +108,7 @@ class MatrixWallpaperService : WallpaperService() {
         // immediately, exactly like before).
         private val repoListener: (String?) -> Unit = { key ->
             readPrefs()
-            if ("rainFontSize" == key && w > 0 && h > 0) rainRenderer.resize(w, h, rainSettings)
+            if ("rainFontSize" == key && w > 0 && h > 0) rainRenderer.setFontSize(rainSettings)
         }
 
         private fun readPrefs() {

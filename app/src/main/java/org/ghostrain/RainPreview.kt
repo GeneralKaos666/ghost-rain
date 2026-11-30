@@ -42,8 +42,8 @@ import kotlin.math.roundToInt
  *   paint values, so pixels match the legacy view within rounding.
  * - Frame loop: a `LaunchedEffect` re-triggers a redraw every `frameDelayMs`
  *   while [animating]; leaving the composition cancels
- *   the loop with no leak. `resize(sw, sh, rain)` runs on first composition
- *   and whenever `fontSizeMul` changes, mirroring `setRain`.
+ *   the loop with no leak. `resize(sw, sh, rain)` runs on first composition;
+ *   later `fontSizeMul` changes use `setFontSize`, mirroring `setRain`.
  *
  * @param animating rain loop on/off; the caller passes the activity
  * `resumed` state (host screen open + activity lifecycle).
@@ -129,9 +129,12 @@ fun RainPreview(
     // resize() is a side effect: keep it out of the composable body so a
     // density/font-size change resizes once per commit, not per compose.
     SideEffect {
-        if (rain.fontSizeMul != lastFontSizeMul[0]) {
+        if (lastFontSizeMul[0] < 0f) {
             lastFontSizeMul[0] = rain.fontSizeMul
             renderer.resize(sw, sh, rain)
+        } else if (rain.fontSizeMul != lastFontSizeMul[0]) {
+            lastFontSizeMul[0] = rain.fontSizeMul
+            renderer.setFontSize(rain)
         }
     }
 

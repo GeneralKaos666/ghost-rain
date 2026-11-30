@@ -93,19 +93,59 @@ class RainRenderer(private val density: Float) {
     private val colorHsv = FloatArray(3)
     private var colorHue = Int.MIN_VALUE
 
-    /** Recompute geometry and respawn every column. Call on size or font-size change. */
+    /** Recompute geometry and respawn every column. Call on surface size change. */
     fun resize(width: Int, height: Int, s: RainSettings) {
         w = width
         h = height
-        cell = density * 13f * s.fontSizeMul
+        cell = RainGeometry.cellSize(density, s.fontSizeMul)
         rain.textSize = cell * 0.92f
-        cols = maxOf(1, (w / cell).roundToInt())
+        cols = RainGeometry.columns(w, cell)
         headY = FloatArray(cols)
         speed = FloatArray(cols)
         len = IntArray(cols)
         cellGlyphs = Array(cols) { CharArray(0) }
         brightness = Array(cols) { FloatArray(0) }
         for (i in 0 until cols) respawn(i, true, s)
+    }
+
+    /**
+     * Change glyph size without respawning existing columns: positions and
+     * speeds scale with the cell size, glyphs and brightness stay put, and
+     * only newly added columns are created. Used while dragging the font-size
+     * slider so the rain keeps falling continuously.
+     */
+    fun setFontSize(s: RainSettings) {
+        val glyphs = cellGlyphs
+        val brights = brightness
+        if (w <= 0 || h <= 0 || cell <= 0f || glyphs == null || brights == null) {
+            resize(w, h, s)
+            return
+        }
+        val newCell = RainGeometry.cellSize(density, s.fontSizeMul)
+        if (newCell == cell) return
+        val newCols = RainGeometry.columns(w, newCell)
+        val keep = minOf(cols, newCols)
+        val newHeadY = FloatArray(newCols)
+        val newSpeed = FloatArray(newCols)
+        val newLen = IntArray(newCols)
+        val newGlyphs = Array(newCols) { CharArray(0) }
+        val newBrights = Array(newCols) { FloatArray(0) }
+        for (i in 0 until keep) {
+            newHeadY[i] = RainGeometry.rescale(headY[i], cell, newCell)
+            newSpeed[i] = RainGeometry.rescale(speed[i], cell, newCell)
+            newLen[i] = len[i]
+            newGlyphs[i] = glyphs[i]
+            newBrights[i] = brights[i]
+        }
+        cell = newCell
+        rain.textSize = cell * 0.92f
+        cols = newCols
+        headY = newHeadY
+        speed = newSpeed
+        len = newLen
+        cellGlyphs = newGlyphs
+        brightness = newBrights
+        for (i in keep until newCols) respawn(i, true, s)
     }
 
     /** Advance and draw one frame. */
