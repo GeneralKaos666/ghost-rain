@@ -35,8 +35,8 @@ jobs:
           accept-android-sdk-license: true
           packages: >-
             platform-tools
-            platforms;android-34
-            build-tools;34.0.0
+            platforms;android-37
+            build-tools;37.0.0
 
       - name: Remove Termux-only aapt2 override
         run: sed -i '/aapt2FromMavenOverride/d' gradle.properties
@@ -56,6 +56,15 @@ jobs:
           RELEASE_KEY_ALIAS=$KA
           RELEASE_KEY_PASSWORD=$KP
           EOF
+
+      - name: Unit tests
+        run: bash ./gradlew :app:testDebugUnitTest
+
+      - name: Verify release changelog
+        run: |
+          code=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)
+          test -f "fastlane/metadata/android/en-US/changelogs/${code}.txt" \
+            || { echo "missing changelog for versionCode ${code}"; exit 1; }
 
       - name: Build release APK
         run: bash ./gradlew assembleRelease
