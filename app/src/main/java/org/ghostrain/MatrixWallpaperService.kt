@@ -377,12 +377,7 @@ class MatrixWallpaperService : WallpaperService() {
         private fun ip(): String? {
             // Examine ALL networks and prefer Wi-Fi by transport (cellular often stays
             // up after a Wi-Fi switch, and getActiveNetwork() can lag on cellular).
-            var wV4: String? = null
-            var wV6: String? = null
-            var cV4: String? = null
-            var cV6: String? = null
-            var oV4: String? = null
-            var oV6: String? = null
+            val candidates = mutableListOf<NetFormat.AddrCandidate>()
             try {
                 val cm = applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                 if (cm != null) {
@@ -392,26 +387,29 @@ class MatrixWallpaperService : WallpaperService() {
                         // Skip VPNs (Tailscale etc.) - their network reports the underlying
                         // transport, so its tunnel IP was masquerading as the Wi-Fi IP.
                         if (nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
-                        val wifi = nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                                || nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-                        val cell = nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                        val kind = when {
+                            nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                                    || nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ->
+                                NetFormat.TransportKind.WIFI
+                            nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
+                                NetFormat.TransportKind.CELL
+                            else -> NetFormat.TransportKind.OTHER
+                        }
                         for (la in lp.linkAddresses) {
                             val a = la.address ?: continue
                             if (a.isLoopbackAddress || a.isLinkLocalAddress) continue
-                            var host = a.hostAddress ?: continue
+                            val host = a.hostAddress ?: continue
                             val v6 = host.indexOf(':') >= 0
-                            if (v6) host = prettyV6(host)
-                            when {
-                                wifi -> if (v6) { if (wV6 == null) wV6 = host } else if (wV4 == null) wV4 = host
-                                cell -> if (v6) { if (cV6 == null) cV6 = host } else if (cV4 == null) cV4 = host
-                                else -> if (v6) { if (oV6 == null) oV6 = host } else if (oV4 == null) oV4 = host
-                            }
+                            candidates.add(NetFormat.AddrCandidate(
+                                    kind = kind,
+                                    host = if (v6) NetFormat.prettyV6(host) else host,
+                                    ipv6 = v6
+                            ))
                         }
                     }
                 }
             } catch (_: Exception) { }
-            // Priority chain
-            return wV4 ?: oV4 ?: cV4 ?: wV6 ?: oV6 ?: cV6 ?: fallbackIp()
+            return NetFormat.pickAddress(candidates) { fallbackIp() }
         }
 
         /** Fallback IP detection: enumerate interfaces directly, then try WifiManager. */
@@ -431,9 +429,9 @@ class MatrixWallpaperService : WallpaperService() {
                     while (addrs.hasMoreElements()) {
                         val a = addrs.nextElement()
                         if (a.isLoopbackAddress || a.isLinkLocalAddress) continue
-                        var host = a.hostAddress ?: continue
+                        val host = a.hostAddress ?: continue
                         if (host.indexOf(':') >= 0) {           // IPv6 (globally routable off Wi-Fi)
-                            if (v6 == null) v6 = prettyV6(host)
+                            if (v6 == null) v6 = NetFormat.prettyV6(host)
                             continue
                         }
                         val nm = ni.name
@@ -452,36 +450,6 @@ class MatrixWallpaperService : WallpaperService() {
                 }
             } catch (_: Exception) { }
             return v6   // IPv6 fallback (e.g. IPv6-only cellular)
-        }
-
-        /** Compact IPv6 for the HUD: first two groups + ".." + last two (e.g. 2607:fb90:..:5678:9abc). */
-        private fun prettyV6(raw: String): String {
-            return try {
-                val g = expandV6(raw.split("%")[0])
-                if (g != null) "${g[0]}:${g[1]}:..:${g[6]}:${g[7]}"
-                else raw
-            } catch (_: Exception) { raw }
-        }
-
-        /** Expand an IPv6 (handling ::) to 8 leading-zero-stripped hex groups, or null. */
-        private fun expandV6(h: String): Array<String>? {
-            return try {
-                val groups = mutableListOf<String>()
-                val dc = h.indexOf("::")
-                if (dc >= 0) {
-                    val left = h.substring(0, dc)
-                    val right = h.substring(dc + 2)
-                    val l = if (left.isEmpty()) emptyArray() else left.split(":").toTypedArray()
-                    val r = if (right.isEmpty()) emptyArray() else right.split(":").toTypedArray()
-                    groups.addAll(l)
-                    for (z in 0 until 8 - l.size - r.size) groups.add("0")
-                    groups.addAll(r)
-                } else {
-                    groups.addAll(h.split(":"))
-                }
-                if (groups.size != 8) return null
-                Array(8) { i -> Integer.toHexString(Integer.parseInt(groups[i], 16) and 0xffff) }
-            } catch (_: Exception) { null }
         }
 
         private fun cpu(): String {
