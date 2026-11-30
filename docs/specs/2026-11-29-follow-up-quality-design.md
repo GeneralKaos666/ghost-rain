@@ -89,7 +89,7 @@ Three independent sub-projects, landed in order:
 
 - Add pure `RainGlyphs.kt`:
   - `fun pool(katakana: Boolean, digits: Boolean, latin: Boolean, symbols: Boolean): CharArray`
-  - Build the same weighted distribution as today by repeating each glyph in proportion to its category weight: katakana 40 / 83 glyphs, digits 25 / 10, latin 23 / 23, symbols 12 / 15. Disabled categories contribute zero entries. Empty flags produce an empty pool.
+  - Build the same weighted distribution as today by repeating each glyph in proportion to its category weight: katakana 40 / 83 glyphs, digits 25 / 10, latin 23 / 24, symbols 12 / 15. A 1000-repeat scale keeps every glyph reachable and category probabilities within rounding error of the original weighted draw. Disabled categories contribute zero entries. Empty flags produce an empty pool.
 - `RainRenderer` caches the pool and a flags fingerprint; `draw` rebuilds only when flags change. `randGlyph` becomes `pool[rnd.nextInt(pool.size)]`, returning `' '` when empty.
 - No visual distribution change; only per-glyph weight arithmetic is removed.
 

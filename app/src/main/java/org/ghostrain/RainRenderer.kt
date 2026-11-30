@@ -67,8 +67,10 @@ private const val BODY_BUCKETS = 256
 class RainRenderer(private val density: Float) {
 
     private val rnd = Random()
-    private val latin = "ABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray()   // no I/O (look like 1/0)
-    private val symbols = "+=<>/\\|[]{}#$%&*".toCharArray()
+
+    // Cached weighted glyph pool; rebuilt only when the enabled flags change.
+    private var glyphFlags = -1
+    private var glyphPool = CharArray(0)
 
     private val rain = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.MONOSPACE   // fallback covers katakana
@@ -105,6 +107,7 @@ class RainRenderer(private val density: Float) {
         len = IntArray(cols)
         cellGlyphs = Array(cols) { CharArray(0) }
         brightness = Array(cols) { FloatArray(0) }
+        ensureGlyphPool(s)
         for (i in 0 until cols) respawn(i, true, s)
     }
 
@@ -123,6 +126,7 @@ class RainRenderer(private val density: Float) {
         }
         val newCell = RainGeometry.cellSize(density, s.fontSizeMul)
         if (newCell == cell) return
+        ensureGlyphPool(s)
         val newCols = RainGeometry.columns(w, newCell)
         val keep = minOf(cols, newCols)
         val newHeadY = FloatArray(newCols)
@@ -152,6 +156,7 @@ class RainRenderer(private val density: Float) {
     fun draw(c: Canvas, dt: Float, s: RainSettings) {
         val glyphs = cellGlyphs ?: return
         val brights = brightness ?: return
+        ensureGlyphPool(s)
         hsvTemp[0] = s.hue.toFloat()
         hsvTemp[1] = 0.30f
         hsvTemp[2] = 1.0f
@@ -165,7 +170,7 @@ class RainRenderer(private val density: Float) {
             val columnGlyphs = glyphs[i]
             val columnBright = brights[i]
             for (j in 0 until columnGlyphs.size) {
-                if (rnd.nextFloat() < s.shimmer) columnGlyphs[j] = randGlyph(s)  // SHIMMER
+                if (rnd.nextFloat() < s.shimmer) columnGlyphs[j] = randGlyph()  // SHIMMER
                 val y = headY[i] - j * cell
                 if (y < -cell || y > h + cell) continue
                 if (j == 0) {
@@ -193,32 +198,24 @@ class RainRenderer(private val density: Float) {
         }
     }
 
-    private fun randGlyph(s: RainSettings): Char {
-        val wKata = if (s.glyphKatakana) 40 else 0
-        val wDig = if (s.glyphDigits) 25 else 0
-        val wLat = if (s.glyphLatin) 23 else 0
-        val wSym = if (s.glyphSymbols) 12 else 0
-        val total = wKata + wDig + wLat + wSym
-        if (total == 0) return ' '   // fallback — nothing enabled
-        var r = rnd.nextInt(total)
-        if (s.glyphKatakana) {
-            if (r < wKata) return (0x30A1 + rnd.nextInt(83)).toChar()
-            r -= wKata
-        }
-        if (s.glyphDigits) {
-            if (r < wDig) return ('0'.code + rnd.nextInt(10)).toChar()
-            r -= wDig
-        }
-        if (s.glyphLatin) {
-            if (r < wLat) return latin[rnd.nextInt(latin.size)]
-            r -= wLat
-        }
-        return symbols[rnd.nextInt(symbols.size)]
+    /** Rebuild the flat glyph pool only when a glyph toggle changes. */
+    private fun ensureGlyphPool(s: RainSettings) {
+        val flags = (if (s.glyphKatakana) 1 else 0) or
+                (if (s.glyphDigits) 2 else 0) or
+                (if (s.glyphLatin) 4 else 0) or
+                (if (s.glyphSymbols) 8 else 0)
+        if (flags == glyphFlags) return
+        glyphFlags = flags
+        glyphPool = RainGlyphs.pool(
+                s.glyphKatakana, s.glyphDigits, s.glyphLatin, s.glyphSymbols)
     }
+
+    private fun randGlyph(): Char =
+            if (glyphPool.isEmpty()) ' ' else glyphPool[rnd.nextInt(glyphPool.size)]
 
     private fun respawn(i: Int, initial: Boolean, s: RainSettings) {
         len[i] = s.minLen + rnd.nextInt(s.maxLen - s.minLen + 1)
-        cellGlyphs!![i] = CharArray(len[i]) { randGlyph(s) }
+        cellGlyphs!![i] = CharArray(len[i]) { randGlyph() }
         // Precompute this column's brightness falloff once, so the frame loop
         // never calls Math.pow per glyph.
         val n = len[i]

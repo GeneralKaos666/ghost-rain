@@ -197,7 +197,7 @@ git commit -S -m "perf(rain): preserve columns across font-size changes"
 
 - [ ] **Step 1: Write failing pool tests**
 
-Create `RainGlyphsTest.kt` asserting: all flags disabled gives size `0`; digits only gives size `250` with exactly `25` occurrences of `'0'`; katakana only gives size `3320` with exactly `40` occurrences of `0x30A1.toChar()`; all flags gives size `4279`; enabling only latin gives size `529`.
+Create `RainGlyphsTest.kt` asserting: all flags disabled gives size `0`; digits only gives size `25000` with exactly `2500` occurrences of `'0'`; katakana only gives size `40006` with exactly `482` occurrences of `0x30A1.toChar()`; latin only gives size `22992` with `958` `'A'`s; all flags gives size `99998`. The 1000-repeat scale preserves the original 40/25/23/12 category weights while keeping all 83 katakana and 24 Latin glyphs reachable.
 
 - [ ] **Step 2: Run to verify it fails**
 
@@ -205,7 +205,7 @@ Run: `./gradlew :app:testDebugUnitTest --tests org.ghostrain.RainGlyphsTest`. Ex
 
 - [ ] **Step 3: Implement the weighted pool**
 
-Create the pure object. Repeat each katakana glyph 40 times, each digit 25 times, each latin glyph 23 times, each symbol 12 times. Disabled flags add nothing; use the exact alphabet strings already in `RainRenderer`.
+Create the pure object. For each category, use `round(weight * 1000 / glyphCount)` repeats per glyph (weights 40/25/23/12). Disabled flags add nothing; use the exact alphabet strings already in `RainRenderer`.
 
 - [ ] **Step 4: Run tests**
 
