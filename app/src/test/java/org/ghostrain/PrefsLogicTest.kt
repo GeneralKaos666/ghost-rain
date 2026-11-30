@@ -18,8 +18,31 @@ class PrefsLogicTest {
     }
 
     @Test fun rainLenClampSwapsMinMax() {
-        val s = RainSettings.fromMap(mapOf("rainMinLen" to 40, "rainMaxLen" to 6))
+        val s = RainSettings.fromSnapshot(mapOf("rainMinLen" to 40, "rainMaxLen" to 6))
         assertTrue(s.minLen <= s.maxLen)
+    }
+
+    @Test fun rainSpeedIsClamped() {
+        assertEquals(3f, RainSettings.fromSnapshot(mapOf("rainSpeed" to 100_000)).speedMul, 0.001f)
+        assertEquals(0.1f, RainSettings.fromSnapshot(mapOf("rainSpeed" to 0)).speedMul, 0.001f)
+    }
+
+    @Test fun rainFontSizeIsClamped() {
+        assertEquals(2f, RainSettings.fromSnapshot(mapOf("rainFontSize" to 1000)).fontSizeMul, 0.001f)
+        assertEquals(0.5f, RainSettings.fromSnapshot(mapOf("rainFontSize" to 1)).fontSizeMul, 0.001f)
+    }
+
+    @Test fun rainHueAndShimmerAreClamped() {
+        assertEquals(360, RainSettings.fromSnapshot(mapOf("rainHue" to 9999)).hue)
+        assertEquals(0, RainSettings.fromSnapshot(mapOf("rainHue" to -40)).hue)
+        assertEquals(1f, RainSettings.fromSnapshot(mapOf("shimmer" to 400)).shimmer, 0.001f)
+        assertEquals(0f, RainSettings.fromSnapshot(mapOf("shimmer" to -5)).shimmer, 0.001f)
+    }
+
+    @Test fun emptySnapshotEqualsDocumentedDefaults() {
+        assertEquals(33, RainSettings.fromSnapshot(emptyMap()).frameDelayMs)
+        assertEquals(6, RainSettings.fromSnapshot(emptyMap()).minLen)
+        assertEquals(32, RainSettings.fromSnapshot(emptyMap()).maxLen)
     }
 
     @Test fun emptyTitleHidesLine() { assertNull( HudLines.titleOrNull("") ) }

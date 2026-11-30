@@ -702,9 +702,9 @@ private fun RainSection(
 
         HudSlider(
                 label = "Glyph shimmer",
-                value = MatrixDataStore.getInt("shimmer", 60),
-                min = 0,
-                max = 100,
+                value = MatrixDataStore.getInt("shimmer", RainPrefs.intDefault("shimmer")),
+                min = RainPrefs.SHIMMER_MIN,
+                max = RainPrefs.SHIMMER_MAX,
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("shimmer", it)
@@ -713,9 +713,9 @@ private fun RainSection(
         )
         HudSlider(
                 label = "Rain speed",
-                value = MatrixDataStore.getInt("rainSpeed", 100),
-                min = 10,
-                max = 300,
+                value = MatrixDataStore.getInt("rainSpeed", RainPrefs.intDefault("rainSpeed")),
+                min = RainPrefs.SPEED_MIN,
+                max = RainPrefs.SPEED_MAX,
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("rainSpeed", it)
@@ -723,7 +723,7 @@ private fun RainSection(
                 }
         )
 
-        val hue = MatrixDataStore.getInt("rainHue", 120)
+        val hue = MatrixDataStore.getInt("rainHue", RainPrefs.intDefault("rainHue"))
         Spacer(modifier = Modifier.height(4.dp))
         Text("Rain color hue:  $hue\u00B0")
         HueBar(
@@ -737,9 +737,9 @@ private fun RainSection(
 
         HudSlider(
                 label = "Glyph font size",
-                value = MatrixDataStore.getInt("rainFontSize", 100),
-                min = 50,
-                max = 200,
+                value = MatrixDataStore.getInt("rainFontSize", RainPrefs.intDefault("rainFontSize")),
+                min = RainPrefs.FONT_MIN,
+                max = RainPrefs.FONT_MAX,
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("rainFontSize", it)
@@ -748,9 +748,9 @@ private fun RainSection(
         )
         HudSlider(
                 label = "Column min length",
-                value = MatrixDataStore.getInt("rainMinLen", 6),
-                min = 1,
-                max = 50,
+                value = MatrixDataStore.getInt("rainMinLen", RainPrefs.intDefault("rainMinLen")),
+                min = RainPrefs.LEN_MIN,
+                max = RainPrefs.LEN_MAX,
                 suffix = "",
                 onValue = {
                     MatrixDataStore.putInt("rainMinLen", it)
@@ -759,9 +759,9 @@ private fun RainSection(
         )
         HudSlider(
                 label = "Column max length",
-                value = MatrixDataStore.getInt("rainMaxLen", 32),
-                min = 1,
-                max = 50,
+                value = MatrixDataStore.getInt("rainMaxLen", RainPrefs.intDefault("rainMaxLen")),
+                min = RainPrefs.LEN_MIN,
+                max = RainPrefs.LEN_MAX,
                 suffix = "",
                 onValue = {
                     MatrixDataStore.putInt("rainMaxLen", it)
@@ -770,9 +770,9 @@ private fun RainSection(
         )
         HudSlider(
                 label = "Frame rate",
-                value = MatrixDataStore.getInt("rainFps", 30),
-                min = 10,
-                max = 60,
+                value = MatrixDataStore.getInt("rainFps", RainPrefs.intDefault("rainFps")),
+                min = RainPrefs.FPS_MIN,
+                max = RainPrefs.FPS_MAX,
                 suffix = " fps",
                 onValue = {
                     MatrixDataStore.putInt("rainFps", it)

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.ghostrain
 
-import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -30,41 +29,31 @@ data class RainSettings(
 
     companion object {
         /**
-         * Full-fidelity reader over a [MatrixDataStore.snapshot]: same keys,
-         * defaults, and clamping as the legacy `SharedPreferences` reader.
-         * [fromPrefs] delegates here, so there is exactly one rule.
+         * Full-fidelity reader over a [MatrixDataStore.snapshot]: one rule for
+         * keys, defaults, and clamping, shared by the engine and the preview.
+         * Every numeric field is clamped to the [RainPrefs] UI range, so a
+         * corrupt or hand-edited pref can never drive the renderer out of
+         * bounds.
          */
         fun fromSnapshot(s: Map<String, Any?>): RainSettings {
-            fun i(k: String, d: Int) = (s[k] as? Int) ?: d
+            fun i(k: String) = (s[k] as? Int) ?: RainPrefs.intDefault(k)
             fun b(k: String) = (s[k] as? Boolean) ?: true
-            val rawMin = i("rainMinLen", 6).coerceIn(1, 50)
-            val rawMax = i("rainMaxLen", 32).coerceIn(1, 50)
-            val fps = i("rainFps", 30).coerceIn(10, 60)
+            val rawMin = i("rainMinLen").coerceIn(RainPrefs.LEN_MIN, RainPrefs.LEN_MAX)
+            val rawMax = i("rainMaxLen").coerceIn(RainPrefs.LEN_MIN, RainPrefs.LEN_MAX)
+            val fps = i("rainFps").coerceIn(RainPrefs.FPS_MIN, RainPrefs.FPS_MAX)
             return RainSettings(
-                    speedMul = i("rainSpeed", 100) / 100f,
-                    hue = i("rainHue", 120).coerceIn(0, 360),
-                    fontSizeMul = i("rainFontSize", 100) / 100f,
+                    speedMul = i("rainSpeed").coerceIn(RainPrefs.SPEED_MIN, RainPrefs.SPEED_MAX) / 100f,
+                    hue = i("rainHue").coerceIn(RainPrefs.HUE_MIN, RainPrefs.HUE_MAX),
+                    fontSizeMul = i("rainFontSize").coerceIn(RainPrefs.FONT_MIN, RainPrefs.FONT_MAX) / 100f,
                     glyphKatakana = b("glyphKatakana"),
                     glyphDigits = b("glyphDigits"),
                     glyphLatin = b("glyphLatin"),
                     glyphSymbols = b("glyphSymbols"),
                     minLen = minOf(rawMin, rawMax),
                     maxLen = maxOf(rawMin, rawMax),
-                    shimmer = i("shimmer", 60) / 100f,
+                    shimmer = i("shimmer").coerceIn(RainPrefs.SHIMMER_MIN, RainPrefs.SHIMMER_MAX) / 100f,
                     frameDelayMs = (1000f / fps).roundToInt().coerceIn(16, 100))
         }
-
-        fun fromPrefs(p: SharedPreferences): RainSettings = fromSnapshot(p.all)
-
-        /**
-         * Pure-JVM twin of [fromPrefs] for the unit-test source set and the
-         * Compose UI (Tasks 4-5): delegates to [fromSnapshot] (`Map` is
-         * covariant in its value type, so this is a direct call), keeping
-         * one copy of the keys, defaults, and clamping (min/max swap, fps
-         * 10-60). Glyph flags have no `Int` representation, so absent keys
-         * fall back to the [fromSnapshot] defaults (all enabled).
-         */
-        fun fromMap(m: Map<String, Int>): RainSettings = fromSnapshot(m)
     }
 }
 
