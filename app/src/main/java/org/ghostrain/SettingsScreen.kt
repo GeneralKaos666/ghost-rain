@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 
@@ -110,18 +111,18 @@ fun SettingsScreen() {
             topBar = {
                 TopAppBar(
                         title = {
-                            Text(
-                                when (effectiveScreen) {
-                                    SCREEN_HUD -> "HUD"
-                                    SCREEN_RAIN -> "Rain"
-                                    else -> "Ghost Rain"
-                                }
-                            )
+                            Text(stringResource(
+                                    when (effectiveScreen) {
+                                        SCREEN_HUD -> R.string.title_hud
+                                        SCREEN_RAIN -> R.string.title_rain
+                                        else -> R.string.title_main
+                                    }
+                            ))
                         },
                         navigationIcon = {
                             if (effectiveScreen != SCREEN_MAIN) {
                                 TextButton(onClick = { screen = SCREEN_MAIN }) {
-                                    Text("\u2039 Back")
+                                    Text(stringResource(R.string.action_back))
                                 }
                             }
                         }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.ghostrain
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -32,9 +34,9 @@ import kotlinx.coroutines.launch
  * is left untouched. Classic is the legacy default pair.
  */
 private val RAIN_PRESETS = arrayOf(
-        Triple("Classic", 120, 60),
-        Triple("Amber", 35, 70),
-        Triple("Ice", 200, 50)
+        Triple(R.string.rain_preset_classic, 120, 60),
+        Triple(R.string.rain_preset_amber, 35, 70),
+        Triple(R.string.rain_preset_ice, 200, 50)
 )
 
 /** Snapshot of all rain prefs, for Reset Undo. */
@@ -73,6 +75,9 @@ internal fun RainSection(
 ) {
     var showReset by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // Hoisted: showSnackbar runs in a click lambda, outside composition.
+    val resetDoneText = stringResource(R.string.rain_reset_done)
+    val undoText = stringResource(R.string.action_undo)
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         PreviewBridge(
@@ -83,14 +88,14 @@ internal fun RainSection(
         Spacer(modifier = Modifier.height(8.dp))
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
         DetailHeader(
-                title = "Rain (global)",
-                resetDescription = "Reset rain to defaults",
+                title = stringResource(R.string.rain_title),
+                resetDescription = stringResource(R.string.rain_reset_description),
                 onReset = { showReset = true }
         )
 
-        Text("Preset (color + shimmer only):")
+        Text(stringResource(R.string.rain_preset_heading))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((name, hue, shimmer) in RAIN_PRESETS) {
+            for ((nameRes, hue, shimmer) in RAIN_PRESETS) {
                 Button(
                         onClick = {
                             MatrixDataStore.putInt("rainHue", hue)
@@ -98,12 +103,12 @@ internal fun RainSection(
                             onChanged()
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) { Text(name) }
+                ) { Text(stringResource(nameRes)) }
             }
         }
 
         HudSlider(
-                label = "Glyph shimmer",
+                label = stringResource(R.string.rain_shimmer),
                 value = MatrixDataStore.getInt("shimmer", RainPrefs.intDefault("shimmer")),
                 min = RainPrefs.SHIMMER_MIN,
                 max = RainPrefs.SHIMMER_MAX,
@@ -114,7 +119,7 @@ internal fun RainSection(
                 }
         )
         HudSlider(
-                label = "Rain speed",
+                label = stringResource(R.string.rain_speed),
                 value = MatrixDataStore.getInt("rainSpeed", RainPrefs.intDefault("rainSpeed")),
                 min = RainPrefs.SPEED_MIN,
                 max = RainPrefs.SPEED_MAX,
@@ -127,7 +132,7 @@ internal fun RainSection(
 
         val hue = MatrixDataStore.getInt("rainHue", RainPrefs.intDefault("rainHue"))
         Spacer(modifier = Modifier.height(4.dp))
-        Text("Rain color hue:  $hue\u00B0")
+        Text(stringResource(R.string.rain_hue_value, hue))
         HueBar(
                 hue = hue,
                 onHue = {
@@ -138,7 +143,7 @@ internal fun RainSection(
         )
 
         HudSlider(
-                label = "Glyph font size",
+                label = stringResource(R.string.rain_font_size),
                 value = MatrixDataStore.getInt("rainFontSize", RainPrefs.intDefault("rainFontSize")),
                 min = RainPrefs.FONT_MIN,
                 max = RainPrefs.FONT_MAX,
@@ -149,7 +154,7 @@ internal fun RainSection(
                 }
         )
         HudSlider(
-                label = "Column min length",
+                label = stringResource(R.string.rain_min_len),
                 value = MatrixDataStore.getInt("rainMinLen", RainPrefs.intDefault("rainMinLen")),
                 min = RainPrefs.LEN_MIN,
                 max = RainPrefs.LEN_MAX,
@@ -160,7 +165,7 @@ internal fun RainSection(
                 }
         )
         HudSlider(
-                label = "Column max length",
+                label = stringResource(R.string.rain_max_len),
                 value = MatrixDataStore.getInt("rainMaxLen", RainPrefs.intDefault("rainMaxLen")),
                 min = RainPrefs.LEN_MIN,
                 max = RainPrefs.LEN_MAX,
@@ -171,7 +176,7 @@ internal fun RainSection(
                 }
         )
         HudSlider(
-                label = "Frame rate",
+                label = stringResource(R.string.rain_fps),
                 value = MatrixDataStore.getInt("rainFps", RainPrefs.intDefault("rainFps")),
                 min = RainPrefs.FPS_MIN,
                 max = RainPrefs.FPS_MAX,
@@ -183,13 +188,13 @@ internal fun RainSection(
         )
 
         Spacer(modifier = Modifier.height(4.dp))
-        Text("Glyph set:")
+        Text(stringResource(R.string.rain_glyph_heading))
         for (key in RainPrefs.glyphKeys) {
             Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(glyphLabel(key), modifier = Modifier.weight(1f))
+                Text(stringResource(glyphLabelRes(key)), modifier = Modifier.weight(1f))
                 Switch(
                         checked = MatrixDataStore.getBoolean(key, true),
                         onCheckedChange = {
@@ -205,9 +210,9 @@ internal fun RainSection(
     if (showReset) {
         AlertDialog(
                 onDismissRequest = { showReset = false },
-                title = { Text("Reset rain to defaults?") },
+                title = { Text(stringResource(R.string.rain_reset_dialog_title)) },
                 text = {
-                    Text("Restores speed, color, glyph sets, column length and frame rate.")
+                    Text(stringResource(R.string.rain_reset_dialog_text))
                 },
                 confirmButton = {
                     TextButton(
@@ -218,30 +223,31 @@ internal fun RainSection(
                                 onChanged()
                                 scope.launch {
                                     if (snacks.showSnackbar(
-                                            "Rain reset to defaults",
-                                            "Undo"
+                                            resetDoneText,
+                                            undoText
                                     ) == SnackbarResult.ActionPerformed) {
                                         restoreRain(prev)
                                         onChanged()
                                     }
                                 }
                             }
-                    ) { Text("Reset") }
+                    ) { Text(stringResource(R.string.action_reset)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showReset = false }) { Text("Cancel") }
+                    TextButton(onClick = { showReset = false }) { Text(stringResource(R.string.action_cancel)) }
                 }
         )
     }
 }
 
 /** Display label for a glyph-set pref key (mirrors the legacy rain rows). */
-private fun glyphLabel(key: String): String {
+@StringRes
+private fun glyphLabelRes(key: String): Int {
     return when (key) {
-        "glyphKatakana" -> "Katakana"
-        "glyphDigits" -> "Digits"
-        "glyphLatin" -> "Latin"
-        "glyphSymbols" -> "Symbols"
-        else -> key
+        "glyphKatakana" -> R.string.rain_glyph_katakana
+        "glyphDigits" -> R.string.rain_glyph_digits
+        "glyphLatin" -> R.string.rain_glyph_latin
+        "glyphSymbols" -> R.string.rain_glyph_symbols
+        else -> R.string.rain_glyph_katakana
     }
 }

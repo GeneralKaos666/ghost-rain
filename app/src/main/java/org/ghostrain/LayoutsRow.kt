@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /**
@@ -69,9 +70,9 @@ internal fun LayoutsRow(
             MatrixDataStore.putString("layouts", LayoutsRepo.serialize(out))
             onLayoutChange(name)
             onChanged()
-            toast(context, "Saved \"$name\"")
+            toast(context, context.getString(R.string.layout_saved, name))
         } catch (_: Exception) {
-            toast(context, "Save failed")
+            toast(context, context.getString(R.string.layout_save_failed))
         }
     }
 
@@ -91,36 +92,36 @@ internal fun LayoutsRow(
         MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
         onLayoutChange(null)
         onChanged()
-        toast(context, "New config")
+        toast(context, context.getString(R.string.layout_new_config))
     }
 
-    Text("Layouts")
+    Text(stringResource(R.string.layout_heading))
     Button(
             onClick = {
                 // Decide here, not in composition: writing state during
                 // composition and showing a Toast there are side effects.
-                if (loadLayouts().isEmpty()) toast(context, "No saved layouts yet - tap Save")
+                if (loadLayouts().isEmpty()) toast(context, context.getString(R.string.layout_none))
                 else showPicker = true
             },
             modifier = Modifier.fillMaxWidth()
     ) {
-        Text(currentLayout ?: "(unsaved layout)")
+        Text(currentLayout ?: stringResource(R.string.layout_unsaved))
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { newLayout() }, modifier = Modifier.weight(1f)) { Text("New") }
-        Button(onClick = { showSave = true }, modifier = Modifier.weight(1f)) { Text("Save as\u2026") }
+        Button(onClick = { newLayout() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_new)) }
+        Button(onClick = { showSave = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_save_as)) }
         Button(
                 onClick = { showDelete = true },
                 enabled = currentLayout != null,
                 modifier = Modifier.weight(1f)
-        ) { Text("Delete") }
+        ) { Text(stringResource(R.string.action_delete)) }
     }
 
     if (showPicker) {
         val layouts = remember { loadLayouts() }
         AlertDialog(
                     onDismissRequest = { showPicker = false },
-                    title = { Text("Load layout") },
+                    title = { Text(stringResource(R.string.layout_load_title)) },
                     text = {
                         Column {
                             for (s in layouts) {
@@ -131,7 +132,7 @@ internal fun LayoutsRow(
                                                     applySnapshot(s)
                                                     onLayoutChange(s.name)
                                                     showPicker = false
-                                                    toast(context, "Loaded \"" + s.name + "\"")
+                                                    toast(context, context.getString(R.string.layout_loaded, s.name))
                                                 }
                                                 .padding(vertical = 8.dp)
                                 )
@@ -140,7 +141,7 @@ internal fun LayoutsRow(
                     },
                     confirmButton = { },
                     dismissButton = {
-                        TextButton(onClick = { showPicker = false }) { Text("Cancel") }
+                        TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.action_cancel)) }
                     }
         )
     }
@@ -148,7 +149,7 @@ internal fun LayoutsRow(
         var name by remember { mutableStateOf(currentLayout ?: "") }
         AlertDialog(
                 onDismissRequest = { showSave = false },
-                title = { Text("Save layout as") },
+                title = { Text(stringResource(R.string.layout_save_title)) },
                 text = {
                     TextField(
                             value = name,
@@ -164,10 +165,10 @@ internal fun LayoutsRow(
                                 showSave = false
                                 if (n.isNotEmpty()) saveLayout(n)
                             }
-                    ) { Text("Save") }
+                    ) { Text(stringResource(R.string.action_save)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showSave = false }) { Text("Cancel") }
+                    TextButton(onClick = { showSave = false }) { Text(stringResource(R.string.action_cancel)) }
                 }
         )
     }
@@ -175,17 +176,17 @@ internal fun LayoutsRow(
         currentLayout?.let { name ->
             AlertDialog(
                     onDismissRequest = { showDelete = false },
-                    text = { Text("Delete layout \"$name\"?") },
+                    text = { Text(stringResource(R.string.layout_delete_title, name)) },
                     confirmButton = {
                         TextButton(
                                 onClick = {
                                     deleteLayout(name)
                                     showDelete = false
                                 }
-                        ) { Text("Delete") }
+                        ) { Text(stringResource(R.string.action_delete)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showDelete = false }) { Text("Cancel") }
+                        TextButton(onClick = { showDelete = false }) { Text(stringResource(R.string.action_cancel)) }
                     }
             )
         }

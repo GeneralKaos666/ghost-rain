@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -44,13 +45,13 @@ internal fun MainScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         NavRow(
-                title = "HUD",
-                subtitle = "Overlay, elements, position, color",
+                title = stringResource(R.string.title_hud),
+                subtitle = stringResource(R.string.nav_hud_subtitle),
                 onClick = { onOpen(SCREEN_HUD) }
         )
         NavRow(
-                title = "Rain",
-                subtitle = "Speed, color, glyphs, presets",
+                title = stringResource(R.string.title_rain),
+                subtitle = stringResource(R.string.nav_rain_subtitle),
                 onClick = { onOpen(SCREEN_RAIN) }
         )
     }
@@ -101,19 +102,14 @@ private fun SetupCard(
     val dismissed = MatrixDataStore.getInt("updatePromptDismissed", -1)
 
     Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-        Text("SETUP", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.setup_heading), style = MaterialTheme.typography.titleMedium)
         when {
             !active -> StatusCard(
-                    text = "SETUP - DO THIS NOW:\n" +
-                            "  1.  Tap  > SET GHOST RAIN WALLPAPER  below\n" +
-                            "  2.  Choose  BOTH  (home + lock screen)\n\n" +
-                            "Tip: if the lock-screen clock covers the HUD, set the lock clock size to Small " +
-                            "(in your phone's lock screen / wallpaper settings)."
+                    text = stringResource(R.string.setup_instructions)
             )
             stored != current && dismissed != current -> StatusCard(
-                    text = "Updated to version $current - apply the new build:\n" +
-                            "Tap  > SET GHOST RAIN WALLPAPER  below, then choose BOTH.",
-                    dismissLabel = "Later",
+                    text = stringResource(R.string.setup_update_prompt, current),
+                    dismissLabel = stringResource(R.string.action_later),
                     onDismiss = {
                         MatrixDataStore.putInt("updatePromptDismissed", current)
                         onChanged()
@@ -133,7 +129,7 @@ private fun SetupCard(
                 },
                 modifier = Modifier.fillMaxWidth()
         ) {
-            Text("> SET GHOST RAIN WALLPAPER")
+            Text(stringResource(R.string.action_set_wallpaper))
         }
     }
 }

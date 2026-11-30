@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
@@ -45,12 +46,12 @@ internal fun DetailHeader(
                 modifier = Modifier.weight(1f)
         )
         if (onReset != null) {
+            val resetContentDescription = resetDescription
+                    ?: stringResource(R.string.reset_description, title)
             TextButton(
                     onClick = onReset,
-                    modifier = Modifier.semantics {
-                        contentDescription = resetDescription ?: "Reset $title to defaults"
-                    }
-            ) { Text("Reset") }
+                    modifier = Modifier.semantics { contentDescription = resetContentDescription }
+            ) { Text(stringResource(R.string.action_reset)) }
         }
     }
 }

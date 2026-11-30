@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -127,6 +128,7 @@ fun HueBar(
     var pressed by remember { mutableStateOf(false) }
     // Reduced motion: keep the hue update (state indication), skip the swell.
     val reduceMotion = remember(context) { animationsReduced(context) }
+    val pickerDescription = stringResource(R.string.hue_picker_description, coerced)
     val thumbScale by animateFloatAsState(
             if (pressed && !reduceMotion) 1.35f else 1f,
             spring(stiffness = Spring.StiffnessMedium),
@@ -146,7 +148,7 @@ fun HueBar(
             modifier = modifier.fillMaxWidth().height(48.dp)
                     .onSizeChanged { widthPx = it.width.toFloat() }
                     .semantics {
-                        contentDescription = "Rain color hue picker, $coerced degrees"
+                        contentDescription = pickerDescription
                         progressBarRangeInfo = ProgressBarRangeInfo(
                                 current = coerced.toFloat(),
                                 range = 0f..360f

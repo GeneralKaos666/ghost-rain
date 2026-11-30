@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.ghostrain
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,9 @@ internal fun HudSection(
     var showReset by remember { mutableStateOf(false) }
     var showRedactConfirm by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // Hoisted: showSnackbar runs in a click lambda, outside composition.
+    val resetDoneText = stringResource(R.string.hud_reset_done)
+    val undoText = stringResource(R.string.action_undo)
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         PreviewBridge(
@@ -66,13 +71,13 @@ internal fun HudSection(
                 onLayoutChange = onLayoutChange
         )
         Text(
-                "New = fresh config; Save as\u2026 = store it as a named layout.",
+                stringResource(R.string.hud_layouts_hint),
                 style = MaterialTheme.typography.bodySmall
         )
         Spacer(modifier = Modifier.height(8.dp))
         DetailHeader(
-                title = "HUD",
-                resetDescription = "Reset HUD to defaults",
+                title = stringResource(R.string.title_hud),
+                resetDescription = stringResource(R.string.hud_reset_description),
                 onReset = { showReset = true }
         )
 
@@ -80,7 +85,7 @@ internal fun HudSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Show HUD overlay", modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.hud_show_overlay), modifier = Modifier.weight(1f))
             Switch(
                     checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hud"), true),
                     onCheckedChange = {
@@ -91,7 +96,7 @@ internal fun HudSection(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Text("Title text:")
+        Text(stringResource(R.string.hud_title_label))
         OutlinedTextField(
                 value = MatrixDataStore.getString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
                         ?: HudPrefs.TITLE_DEFAULT,
@@ -104,7 +109,7 @@ internal fun HudSection(
         )
 
         HudSlider(
-                label = "Horizontal position",
+                label = stringResource(R.string.hud_position_x),
                 value = MatrixDataStore.getInt("hudX", 50),
                 min = 0,
                 max = 100,
@@ -115,7 +120,7 @@ internal fun HudSection(
                 }
         )
         HudSlider(
-                label = "Vertical position",
+                label = stringResource(R.string.hud_position_y),
                 value = MatrixDataStore.getInt("hudPos", 50),
                 min = 0,
                 max = 100,
@@ -126,7 +131,7 @@ internal fun HudSection(
                 }
         )
         HudSlider(
-                label = "Size",
+                label = stringResource(R.string.hud_size),
                 value = MatrixDataStore.getInt("hudScale", 100),
                 min = 50,
                 max = 200,
@@ -138,12 +143,15 @@ internal fun HudSection(
         )
 
         Spacer(modifier = Modifier.height(4.dp))
-        Text("HUD elements (check = show, arrows = reorder):")
+        Text(stringResource(R.string.hud_elements_heading))
         val order = HudPrefs.orderKeys(MatrixDataStore.getString(HudPrefs.keyOf("order"), HudPrefs.DEFAULT_ORDER))
         for ((idx, key) in order.withIndex()) {
             val elKey = HudPrefs.keyOf("el_$key")
+            val elementLabel = stringResource(labelRes(key))
+            val moveUpDescription = stringResource(R.string.move_up, elementLabel)
+            val moveDownDescription = stringResource(R.string.move_down, elementLabel)
             ListItem(
-                    headlineContent = { Text(labelFor(key)) },
+                    headlineContent = { Text(elementLabel) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Switch(
@@ -157,14 +165,14 @@ internal fun HudSection(
                                     onClick = { moveOrder(order, idx, -1, onChanged) },
                                     enabled = idx > 0,
                                     modifier = Modifier.semantics {
-                                        contentDescription = "Move ${labelFor(key)} up"
+                                        contentDescription = moveUpDescription
                                     }
                             ) { Text("\u25B2") }
                             IconButton(
                                     onClick = { moveOrder(order, idx, 1, onChanged) },
                                     enabled = idx < order.size - 1,
                                     modifier = Modifier.semantics {
-                                        contentDescription = "Move ${labelFor(key)} down"
+                                        contentDescription = moveDownDescription
                                     }
                             ) { Text("\u25BC") }
                         }
@@ -176,7 +184,7 @@ internal fun HudSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Redact IP on lock screen", modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.hud_redact_lock), modifier = Modifier.weight(1f))
             Switch(
                     checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("redactIp"), true),
                     onCheckedChange = { checked ->
@@ -195,9 +203,9 @@ internal fun HudSection(
                 verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Match system color")
+                Text(stringResource(R.string.hud_dynamic))
                 Text(
-                        "Off = classic green HUD",
+                        stringResource(R.string.hud_dynamic_hint),
                         style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -215,11 +223,10 @@ internal fun HudSection(
     if (showRedactConfirm) {
         AlertDialog(
                 onDismissRequest = { showRedactConfirm = false },
-                title = { Text("Show IP on the lock screen?") },
+                title = { Text(stringResource(R.string.hud_redact_dialog_title)) },
                 text = {
                     Text(
-                        "Not recommended. Your device IP will be visible to anyone " +
-                                "who can see your lock screen, without unlocking. Are you sure?"
+                        stringResource(R.string.hud_redact_dialog_text)
                     )
                 },
                 confirmButton = {
@@ -229,11 +236,11 @@ internal fun HudSection(
                                 showRedactConfirm = false
                                 onChanged()
                             }
-                    ) { Text("Show it anyway") }
+                    ) { Text(stringResource(R.string.hud_redact_confirm)) }
                 },
                 dismissButton = {
                     TextButton(onClick = { showRedactConfirm = false }) {
-                        Text("Keep redacted")
+                        Text(stringResource(R.string.hud_redact_keep))
                     }
                 }
         )
@@ -241,9 +248,9 @@ internal fun HudSection(
     if (showReset) {
         AlertDialog(
                 onDismissRequest = { showReset = false },
-                title = { Text("Reset HUD to defaults?") },
+                title = { Text(stringResource(R.string.hud_reset_dialog_title)) },
                 text = {
-                    Text("Restores position, size, title and element visibility.")
+                    Text(stringResource(R.string.hud_reset_dialog_text))
                 },
                 confirmButton = {
                     TextButton(
@@ -260,8 +267,8 @@ internal fun HudSection(
                                 onChanged()
                                 scope.launch {
                                     if (snacks.showSnackbar(
-                                            "HUD reset to defaults",
-                                            "Undo"
+                                            resetDoneText,
+                                            undoText
                                     ) == SnackbarResult.ActionPerformed) {
                                         restoreHud(prev)
                                         onLayoutChange(prev.layoutName)
@@ -269,10 +276,10 @@ internal fun HudSection(
                                     }
                                 }
                             }
-                    ) { Text("Reset") }
+                    ) { Text(stringResource(R.string.action_reset)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showReset = false }) { Text("Cancel") }
+                    TextButton(onClick = { showReset = false }) { Text(stringResource(R.string.action_cancel)) }
                 }
         )
     }
@@ -307,16 +314,18 @@ private fun restoreHud(snap: HudSnapshot) {
 }
 
 /** Display label for an HUD element key (mirrors the legacy element rows). */
-private fun labelFor(key: String): String {
+@StringRes
+private fun labelRes(key: String): Int {
+    // Canonical keys only: HudPrefs.orderKeys never emits anything else.
     return when (key) {
-        "title" -> "Title"
-        "ram" -> "RAM"
-        "disk" -> "Disk"
-        "bat" -> "Battery"
-        "cpu" -> "CPU"
-        "net" -> "Network / IP"
-        "up" -> "Uptime"
-        else -> key
+        "title" -> R.string.hud_el_title
+        "ram" -> R.string.hud_el_ram
+        "disk" -> R.string.hud_el_disk
+        "bat" -> R.string.hud_el_bat
+        "cpu" -> R.string.hud_el_cpu
+        "net" -> R.string.hud_el_net
+        "up" -> R.string.hud_el_up
+        else -> R.string.hud_el_title
     }
 }
 

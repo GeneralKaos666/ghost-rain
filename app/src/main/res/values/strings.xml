@@ -2,4 +2,90 @@
 <resources>
     <string name="app_name">Ghost Rain</string>
     <string name="wp_desc">Digital rain + configurable system HUD</string>
+
+    <string name="title_main">Ghost Rain</string>
+    <string name="title_hud">HUD</string>
+    <string name="title_rain">Rain</string>
+    <string name="action_back">‹ Back</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_new">New</string>
+    <string name="action_save_as">Save as…</string>
+    <string name="action_later">Later</string>
+    <string name="action_undo">Undo</string>
+    <string name="nav_hud_subtitle">Overlay, elements, position, color</string>
+    <string name="nav_rain_subtitle">Speed, color, glyphs, presets</string>
+
+    <string name="setup_heading">SETUP</string>
+    <string name="setup_instructions">SETUP - DO THIS NOW:\n  1.  Tap  &gt; SET GHOST RAIN WALLPAPER  below\n  2.  Choose  BOTH  (home + lock screen)\n\nTip: if the lock-screen clock covers the HUD, set the lock clock size to Small (in your phone\'s lock screen / wallpaper settings).</string>
+    <string name="setup_update_prompt">Updated to version %1$d - apply the new build:\nTap  &gt; SET GHOST RAIN WALLPAPER  below, then choose BOTH.</string>
+    <string name="action_set_wallpaper">SET GHOST RAIN WALLPAPER</string>
+
+    <string name="hud_layouts_hint">New = fresh config; Save as… = store it as a named layout.</string>
+    <string name="hud_show_overlay">Show HUD overlay</string>
+    <string name="hud_title_label">Title text:</string>
+    <string name="hud_position_x">Horizontal position</string>
+    <string name="hud_position_y">Vertical position</string>
+    <string name="hud_size">Size</string>
+    <string name="hud_elements_heading">HUD elements (check = show, arrows = reorder):</string>
+    <string name="hud_redact_lock">Redact IP on lock screen</string>
+    <string name="hud_dynamic">Match system color</string>
+    <string name="hud_dynamic_hint">Off = classic green HUD</string>
+    <string name="hud_redact_dialog_title">Show IP on the lock screen?</string>
+    <string name="hud_redact_dialog_text">Not recommended. Your device IP will be visible to anyone who can see your lock screen, without unlocking. Are you sure?</string>
+    <string name="hud_redact_confirm">Show it anyway</string>
+    <string name="hud_redact_keep">Keep redacted</string>
+    <string name="hud_reset_dialog_title">Reset HUD to defaults?</string>
+    <string name="hud_reset_dialog_text">Restores position, size, title and element visibility.</string>
+    <string name="hud_reset_done">HUD reset to defaults</string>
+    <string name="hud_reset_description">Reset HUD to defaults</string>
+    <string name="move_up">Move %1$s up</string>
+    <string name="move_down">Move %1$s down</string>
+    <string name="reset_description">Reset %1$s to defaults</string>
+
+    <string name="hud_el_title">Title</string>
+    <string name="hud_el_ram">RAM</string>
+    <string name="hud_el_disk">Disk</string>
+    <string name="hud_el_bat">Battery</string>
+    <string name="hud_el_cpu">CPU</string>
+    <string name="hud_el_net">Network / IP</string>
+    <string name="hud_el_up">Uptime</string>
+
+    <string name="rain_title">Rain (global)</string>
+    <string name="rain_preset_heading">Preset (color + shimmer only):</string>
+    <string name="rain_preset_classic">Classic</string>
+    <string name="rain_preset_amber">Amber</string>
+    <string name="rain_preset_ice">Ice</string>
+    <string name="rain_shimmer">Glyph shimmer</string>
+    <string name="rain_speed">Rain speed</string>
+    <string name="rain_hue_value">Rain color hue:  %1$d°</string>
+    <string name="rain_font_size">Glyph font size</string>
+    <string name="rain_min_len">Column min length</string>
+    <string name="rain_max_len">Column max length</string>
+    <string name="rain_fps">Frame rate</string>
+    <string name="rain_glyph_heading">Glyph set:</string>
+    <string name="rain_glyph_katakana">Katakana</string>
+    <string name="rain_glyph_digits">Digits</string>
+    <string name="rain_glyph_latin">Latin</string>
+    <string name="rain_glyph_symbols">Symbols</string>
+    <string name="rain_reset_dialog_title">Reset rain to defaults?</string>
+    <string name="rain_reset_dialog_text">Restores speed, color, glyph sets, column length and frame rate.</string>
+    <string name="rain_reset_done">Rain reset to defaults</string>
+    <string name="rain_reset_description">Reset rain to defaults</string>
+
+    <string name="layout_heading">Layouts</string>
+    <string name="layout_unsaved">(unsaved layout)</string>
+    <string name="layout_none">No saved layouts yet - tap Save</string>
+    <string name="layout_load_title">Load layout</string>
+    <string name="layout_loaded">Loaded \"%1$s\"</string>
+    <string name="layout_save_title">Save layout as</string>
+    <string name="layout_saved">Saved \"%1$s\"</string>
+    <string name="layout_save_failed">Save failed</string>
+    <string name="layout_delete_title">Delete layout \"%1$s\"?</string>
+    <string name="layout_new_config">New config</string>
+
+    <string name="hue_picker_description">Rain color hue picker, %1$d degrees</string>
+    <string name="set_wallpaper_fallback">Open Settings -&gt; Wallpaper -&gt; Ghost Rain</string>
 </resources>

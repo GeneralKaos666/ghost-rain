@@ -23,7 +23,7 @@ internal fun setWallpaper(context: Context) {
         try {
             context.startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
         } catch (_: Exception) {
-            toast(context, "Open Settings -> Wallpaper -> Ghost Rain")
+            toast(context, context.getString(R.string.set_wallpaper_fallback))
         }
     }
 }
