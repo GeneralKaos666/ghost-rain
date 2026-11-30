@@ -14,6 +14,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.StatFs
 import android.os.SystemClock
+import android.util.Log
 import java.io.RandomAccessFile
 import java.net.NetworkInterface
 import java.util.concurrent.Executors
@@ -26,6 +27,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * posted back to the caller's handler. Binder calls (`allNetworks`,
  * `linkProperties`, battery broadcast) therefore never stall a frame.
  */
+private const val TAG = "GhostRain"
+
 internal class StatsSource(private val context: Context) {
 
     /** One gather result: the visible lines plus the resolved paint colors. */
@@ -54,7 +57,8 @@ internal class StatsSource(private val context: Context) {
         executor.execute {
             val frame = try {
                 buildFrame(locked)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.w(TAG, "HUD stat gather failed", e)
                 HudFrame(emptyArray(), HudPalette.LEGACY_TEXT_COLOR, HudPalette.LEGACY_PANEL_COLOR)
             }
             onMain.post {

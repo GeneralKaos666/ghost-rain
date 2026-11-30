@@ -223,7 +223,9 @@ object MatrixDataStore {
         for (l in listeners) {
             try {
                 l(key)
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                Log.w(TAG, "pref change listener failed", e)
+            }
         }
     }
 }
