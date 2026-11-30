@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 internal fun LayoutsRow(
-        onChanged: () -> Unit,
         currentLayout: String?,
         onLayoutChange: (String?) -> Unit
 ) {
@@ -47,7 +46,6 @@ internal fun LayoutsRow(
         }
         MatrixDataStore.putString(HudPrefs.keyOf("title"), s.title.ifEmpty { HudPrefs.TITLE_DEFAULT })
         MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), s.bools["hudDynamic"] ?: HudPrefs.HUD_DYNAMIC_DEFAULT)
-        onChanged()
     }
 
     fun saveLayout(name: String) {
@@ -69,7 +67,6 @@ internal fun LayoutsRow(
             val out = loadLayouts().filter { it.name != name } + snapshot
             MatrixDataStore.putString("layouts", LayoutsRepo.serialize(out))
             onLayoutChange(name)
-            onChanged()
             toast(context, context.getString(R.string.layout_saved, name))
         } catch (_: Exception) {
             toast(context, context.getString(R.string.layout_save_failed))
@@ -81,7 +78,6 @@ internal fun LayoutsRow(
             val out = loadLayouts().filter { it.name != name }
             MatrixDataStore.putString("layouts", LayoutsRepo.serialize(out))
             if (name == currentLayout) onLayoutChange(null)
-            onChanged()
         } catch (_: Exception) { }
     }
 
@@ -91,7 +87,6 @@ internal fun LayoutsRow(
         MatrixDataStore.putString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
         MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
         onLayoutChange(null)
-        onChanged()
         toast(context, context.getString(R.string.layout_new_config))
     }
 

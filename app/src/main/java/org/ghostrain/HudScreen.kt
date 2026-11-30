@@ -45,7 +45,6 @@ internal fun HudSection(
         // defeats strong skipping, so slider thumbs/labels re-read fresh values
         // mid-drag instead of only on scroll.
         snapshotVersion: Int,
-        onChanged: () -> Unit,
         snacks: SnackbarHostState,
         currentLayout: String?,
         onLayoutChange: (String?) -> Unit
@@ -66,7 +65,6 @@ internal fun HudSection(
         Spacer(modifier = Modifier.height(8.dp))
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
         LayoutsRow(
-                onChanged = onChanged,
                 currentLayout = currentLayout,
                 onLayoutChange = onLayoutChange
         )
@@ -90,7 +88,6 @@ internal fun HudSection(
                     checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hud"), true),
                     onCheckedChange = {
                         MatrixDataStore.putBoolean(HudPrefs.keyOf("hud"), it)
-                        onChanged()
                     }
             )
         }
@@ -102,7 +99,6 @@ internal fun HudSection(
                         ?: HudPrefs.TITLE_DEFAULT,
                 onValueChange = {
                     MatrixDataStore.putString(HudPrefs.keyOf("title"), it)
-                    onChanged()
                 },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -116,7 +112,6 @@ internal fun HudSection(
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("hudX", it)
-                    onChanged()
                 }
         )
         HudSlider(
@@ -127,7 +122,6 @@ internal fun HudSection(
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("hudPos", it)
-                    onChanged()
                 }
         )
         HudSlider(
@@ -138,7 +132,6 @@ internal fun HudSection(
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("hudScale", it)
-                    onChanged()
                 }
         )
 
@@ -158,18 +151,17 @@ internal fun HudSection(
                                     checked = MatrixDataStore.getBoolean(elKey, true),
                                     onCheckedChange = {
                                         MatrixDataStore.putBoolean(elKey, it)
-                                        onChanged()
                                     }
                             )
                             IconButton(
-                                    onClick = { moveOrder(order, idx, -1, onChanged) },
+                                    onClick = { moveOrder(order, idx, -1) },
                                     enabled = idx > 0,
                                     modifier = Modifier.semantics {
                                         contentDescription = moveUpDescription
                                     }
                             ) { Text("\u25B2") }
                             IconButton(
-                                    onClick = { moveOrder(order, idx, 1, onChanged) },
+                                    onClick = { moveOrder(order, idx, 1) },
                                     enabled = idx < order.size - 1,
                                     modifier = Modifier.semantics {
                                         contentDescription = moveDownDescription
@@ -190,7 +182,6 @@ internal fun HudSection(
                     onCheckedChange = { checked ->
                         if (checked) {
                             MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), true)
-                            onChanged()
                         } else {
                             showRedactConfirm = true
                         }
@@ -213,7 +204,6 @@ internal fun HudSection(
                     checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT),
                     onCheckedChange = {
                         MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), it)
-                        onChanged()
                     }
             )
         }
@@ -234,7 +224,6 @@ internal fun HudSection(
                             onClick = {
                                 MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), false)
                                 showRedactConfirm = false
-                                onChanged()
                             }
                     ) { Text(stringResource(R.string.hud_redact_confirm)) }
                 },
@@ -264,7 +253,6 @@ internal fun HudSection(
                                 MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
                                 showReset = false
                                 onLayoutChange(null)
-                                onChanged()
                                 scope.launch {
                                     if (snacks.showSnackbar(
                                             resetDoneText,
@@ -272,7 +260,6 @@ internal fun HudSection(
                                     ) == SnackbarResult.ActionPerformed) {
                                         restoreHud(prev)
                                         onLayoutChange(prev.layoutName)
-                                        onChanged()
                                     }
                                 }
                             }
@@ -336,8 +323,7 @@ private fun labelRes(key: String): Int {
 private fun moveOrder(
         order: List<String>,
         idx: Int,
-        dir: Int,
-        onChanged: () -> Unit
+        dir: Int
 ) {
     val j = idx + dir
     if (j < 0 || j >= order.size) return
@@ -349,5 +335,4 @@ private fun moveOrder(
             HudPrefs.keyOf("order"),
             HudPrefs.mergeOrderOnSave(swapped, MatrixDataStore.getString(HudPrefs.keyOf("order"), HudPrefs.DEFAULT_ORDER))
     )
-    onChanged()
 }

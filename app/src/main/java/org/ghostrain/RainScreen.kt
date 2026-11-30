@@ -70,7 +70,6 @@ internal fun RainSection(
         animating: Boolean,
         // See HudSection: defeats strong skipping so sliders follow drags.
         snapshotVersion: Int,
-        onChanged: () -> Unit,
         snacks: SnackbarHostState
 ) {
     var showReset by remember { mutableStateOf(false) }
@@ -100,7 +99,6 @@ internal fun RainSection(
                         onClick = {
                             MatrixDataStore.putInt("rainHue", hue)
                             MatrixDataStore.putInt("shimmer", shimmer)
-                            onChanged()
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) { Text(stringResource(nameRes)) }
@@ -115,7 +113,6 @@ internal fun RainSection(
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("shimmer", it)
-                    onChanged()
                 }
         )
         HudSlider(
@@ -126,7 +123,6 @@ internal fun RainSection(
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("rainSpeed", it)
-                    onChanged()
                 }
         )
 
@@ -137,7 +133,6 @@ internal fun RainSection(
                 hue = hue,
                 onHue = {
                     MatrixDataStore.putInt("rainHue", it)
-                    onChanged()
                 },
                 modifier = Modifier.fillMaxWidth()
         )
@@ -150,7 +145,6 @@ internal fun RainSection(
                 suffix = "%",
                 onValue = {
                     MatrixDataStore.putInt("rainFontSize", it)
-                    onChanged()
                 }
         )
         HudSlider(
@@ -161,7 +155,6 @@ internal fun RainSection(
                 suffix = "",
                 onValue = {
                     MatrixDataStore.putInt("rainMinLen", it)
-                    onChanged()
                 }
         )
         HudSlider(
@@ -172,7 +165,6 @@ internal fun RainSection(
                 suffix = "",
                 onValue = {
                     MatrixDataStore.putInt("rainMaxLen", it)
-                    onChanged()
                 }
         )
         HudSlider(
@@ -183,7 +175,6 @@ internal fun RainSection(
                 suffix = " fps",
                 onValue = {
                     MatrixDataStore.putInt("rainFps", it)
-                    onChanged()
                 }
         )
 
@@ -199,7 +190,6 @@ internal fun RainSection(
                         checked = MatrixDataStore.getBoolean(key, true),
                         onCheckedChange = {
                             MatrixDataStore.putBoolean(key, it)
-                            onChanged()
                         }
                 )
             }
@@ -220,14 +210,12 @@ internal fun RainSection(
                                 val prev = snapshotRain()
                                 resetRain()
                                 showReset = false
-                                onChanged()
                                 scope.launch {
                                     if (snacks.showSnackbar(
                                             resetDoneText,
                                             undoText
                                     ) == SnackbarResult.ActionPerformed) {
                                         restoreRain(prev)
-                                        onChanged()
                                     }
                                 }
                             }

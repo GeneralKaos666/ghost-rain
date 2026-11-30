@@ -33,11 +33,10 @@ import androidx.compose.ui.unit.dp
 internal fun MainScreen(
         prefsTick: Int,
         resumed: Boolean,
-        onChanged: () -> Unit,
         onOpen: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        SetupCard(resumed, onChanged = onChanged)
+        SetupCard(resumed)
         PreviewBridge(
                 animating = resumed,
                 snapshotVersion = prefsTick,
@@ -76,10 +75,7 @@ private fun NavRow(title: String, subtitle: String, onClick: () -> Unit) {
  * - active + versions match -> no card (button still shown below).
  */
 @Composable
-private fun SetupCard(
-        resumed: Boolean,
-        onChanged: () -> Unit
-) {
+private fun SetupCard(resumed: Boolean) {
     val context = LocalContext.current
     // The installed version cannot change while this process lives, and the
     // wallpaper state only changes when the activity resumes (the system
@@ -94,7 +90,6 @@ private fun SetupCard(
     LaunchedEffect(active, current) {
         if (active && MatrixDataStore.getInt("lastAppliedVersion", -1) == -1) {
             MatrixDataStore.putInt("lastAppliedVersion", current)
-            onChanged()
         }
     }
     val rawStored = MatrixDataStore.getInt("lastAppliedVersion", -1)
@@ -112,7 +107,6 @@ private fun SetupCard(
                     dismissLabel = stringResource(R.string.action_later),
                     onDismiss = {
                         MatrixDataStore.putInt("updatePromptDismissed", current)
-                        onChanged()
                     }
             )
         }
@@ -125,7 +119,6 @@ private fun SetupCard(
                     // until the next version bump).
                     MatrixDataStore.putInt("lastAppliedVersion", currentVersionCode(context))
                     setWallpaper(context)
-                    onChanged()
                 },
                 modifier = Modifier.fillMaxWidth()
         ) {

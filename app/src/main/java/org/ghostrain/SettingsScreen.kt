@@ -138,8 +138,7 @@ fun SettingsScreen() {
                     HudSection(
                             animating = resumed,
                             snapshotVersion = prefsTick,
-                            onChanged = { prefsTick++ },
-                            snacks = snacks,
+                                        snacks = snacks,
                             currentLayout = currentLayout,
                             onLayoutChange = { currentLayout = it }
                     )
@@ -148,15 +147,13 @@ fun SettingsScreen() {
                     RainSection(
                             animating = resumed,
                             snapshotVersion = prefsTick,
-                            onChanged = { prefsTick++ },
-                            snacks = snacks
+                                        snacks = snacks
                     )
                 }
                 else -> MainScreen(
                         prefsTick = prefsTick,
                         resumed = resumed,
-                        onChanged = { prefsTick++ },
-                        onOpen = { screen = it }
+                                onOpen = { screen = it }
                 )
             }
         }
