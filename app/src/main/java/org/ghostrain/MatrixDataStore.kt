@@ -2,6 +2,7 @@
 package org.ghostrain
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -10,7 +11,6 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,9 +36,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  *   All synchronous readers ([getBoolean]/[getInt]/[getString]/[snapshot])
  *   read that map; all writers update DataStore (async, IO thread) AND the
  *   snapshot synchronously, so readers never see stale values.
- * - Removals and clears go through [remove]/[clear], which update both the
- *   snapshot and DataStore — no divergence possible by construction (the
- *   previous write-mirror dropped removals).
+ * - Writers update the in-memory snapshot synchronously, then hand the
+ *   operation to a single ordered [PrefWriteQueue], so a burst of writes
+ *   (slider drag) can never persist an earlier value last. A failed disk
+ *   write is logged, never silent.
  * - [addOnChangeListener] replaces the old `OnSharedPreferenceChangeListener`
  *   wiring: notified synchronously on the writer's thread with the changed
  *   key (`null` after [clear]); same process, same semantics as before.
@@ -47,6 +48,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  *   `PrefsLogicTest`.
  */
 private const val STORE_NAME = "matrix"
+
+private const val TAG = "GhostRain"
 
 val Context.matrixDataStore by preferencesDataStore(
         name = STORE_NAME,
@@ -140,67 +143,55 @@ object MatrixDataStore {
         "MatrixDataStore.startup() must be called before any write"
     }.matrixDataStore
 
+    /** One write operation; the queue applies operations in submit order. */
+    private sealed interface WriteOp {
+        data class Put(val key: String, val value: Any) : WriteOp
+    }
+
+    private val writes: PrefWriteQueue<WriteOp> by lazy {
+        PrefWriteQueue(io) { op -> applyWrite(op) }
+    }
+
+    /**
+     * Apply one queued write. A failure is logged instead of dropped: the
+     * in-memory snapshot stays authoritative for this session either way, so
+     * the only visible effect is that the value does not survive a restart.
+     */
+    private suspend fun applyWrite(op: WriteOp) {
+        when (op) {
+            is WriteOp.Put -> try {
+                store().edit { prefs ->
+                    when (val v = op.value) {
+                        is Boolean -> prefs[booleanPreferencesKey(op.key)] = v
+                        is Int -> prefs[intPreferencesKey(op.key)] = v
+                        is Long -> prefs[longPreferencesKey(op.key)] = v
+                        is Float -> prefs[floatPreferencesKey(op.key)] = v
+                        is String -> prefs[stringPreferencesKey(op.key)] = v
+                        else -> error("unsupported pref type for ${op.key}")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "pref write failed: ${op.key}", e)
+            }
+        }
+    }
+
     fun putBoolean(key: String, value: Boolean) {
         synchronized(lock) { snapshot[key] = value }
         notifyChanged(key)
-        io.launch {
-            try {
-                store().edit { it[booleanPreferencesKey(key)] = value }
-            } catch (_: Exception) { }
-        }
+        writes.submit(WriteOp.Put(key, value))
     }
 
     fun putInt(key: String, value: Int) {
         synchronized(lock) { snapshot[key] = value }
         notifyChanged(key)
-        io.launch {
-            try {
-                store().edit { it[intPreferencesKey(key)] = value }
-            } catch (_: Exception) { }
-        }
+        writes.submit(WriteOp.Put(key, value))
     }
 
     fun putString(key: String, value: String) {
         synchronized(lock) { snapshot[key] = value }
         notifyChanged(key)
-        io.launch {
-            try {
-                store().edit { it[stringPreferencesKey(key)] = value }
-            } catch (_: Exception) { }
-        }
-    }
-
-    /**
-     * Remove one key from both the snapshot and DataStore (every typed key
-     * variant — removing an absent key is a no-op — since the snapshot does
-     * not record which type the stored value had).
-     */
-    fun remove(key: String) {
-        synchronized(lock) { snapshot.remove(key) }
-        notifyChanged(key)
-        io.launch {
-            try {
-                store().edit {
-                    it.remove(booleanPreferencesKey(key))
-                    it.remove(intPreferencesKey(key))
-                    it.remove(longPreferencesKey(key))
-                    it.remove(floatPreferencesKey(key))
-                    it.remove(stringPreferencesKey(key))
-                    it.remove(stringSetPreferencesKey(key))
-                }
-            } catch (_: Exception) { }
-        }
-    }
-
-    /** Clear everything, snapshot and DataStore alike. */
-    fun clear() {
-        synchronized(lock) { snapshot.clear() }
-        notifyChanged(null)
-        io.launch {
-            try {
-                store().edit { it.clear() }
-            } catch (_: Exception) { }
-        }
+        writes.submit(WriteOp.Put(key, value))
     }
 
     private fun notifyChanged(key: String?) {
