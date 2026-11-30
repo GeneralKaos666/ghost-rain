@@ -109,7 +109,7 @@ object HudLines {
      * The NET line: `[locked]` on the real lock screen when redaction is on,
      * otherwise the IP (or `--` when none was detected).
      *
-     * Detail overload (Phase 3): appends the transport label (`Wi-Fi` /
+     * Detail overload: appends the transport label (`Wi-Fi` /
      * `cell` / `eth`), plus the Wi-Fi SSID and `level/4` signal when the
      * SSID is actually known. A null/blank transport returns output
      * byte-identical to the plain overload; an unknown SSID (modern Android

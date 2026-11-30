@@ -53,11 +53,9 @@ internal fun animationsReduced(context: Context): Boolean {
 }
 
 /**
- * Pure-Compose hue picker (Task 8, Phase 2). Replaces the legacy
- * `SettingsActivity.HuePicker` view with a Compose [Canvas] using the same
- * geometry and paint values: an 18dp HSV gradient bar (seven stops, red at
- * both ends) with a gray hairline border, a 10dp white thumb with a dark
- * outline, and an inner dot showing the selected color.
+ * Pure-Compose hue picker: a [Canvas] with an 18dp HSV gradient bar (seven
+ * stops, red at both ends), a gray hairline border, a 10dp white thumb with a
+ * dark outline, and an inner dot showing the selected color.
  *
  * Pressing or dragging anywhere on the bar selects a hue degree (0-360) from
  * the x position with the legacy mapping

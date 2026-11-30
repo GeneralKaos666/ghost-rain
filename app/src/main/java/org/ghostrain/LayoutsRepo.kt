@@ -2,10 +2,10 @@
 package org.ghostrain
 
 /**
- * A named HUD config snapshot for one screen (HOME or LOCK): the layout's
- * [name], the per-screen boolean flags ([bools], e.g. `hud`, `el_ram`,
- * `redactIp`), the per-screen integer geometry ([ints], e.g. `hudX`,
- * `hudPos`, `hudScale`), and the [title] text.
+ * A named HUD config snapshot: the layout's [name], the boolean flags
+ * ([bools], e.g. `hud`, `el_ram`, `redactIp`), the integer geometry
+ * ([ints], e.g. `hudX`, `hudPos`, `hudScale`), and the [title] text.
+ * One config serves both the home and the lock screen.
  */
 data class LayoutSnapshot(
         val name: String,
@@ -15,11 +15,11 @@ data class LayoutSnapshot(
 )
 
 /**
- * Single source of named-layout persistence, shared by the Settings screen and
- * (Tasks 4-5) the Compose UI. The wire format is a JSON array of objects with
- * string/boolean/number fields — the same shape `SettingsActivity` has always
- * written via `org.json.JSONArray` — so snapshots stored by older builds load
- * unchanged.
+ * Single source of named-layout persistence, shared by every Settings screen.
+ * The wire format is a JSON array of objects with string/boolean/number
+ * fields — the shape earlier builds wrote via `org.json.JSONArray` — so
+ * snapshots stored by older builds load unchanged, and unknown fields round
+ * trip verbatim.
  *
  * Pure Kotlin with no Android dependency so it runs on the JVM unit-test
  * source set. (Notably `org.json` ships as a throwing stub on the unit-test

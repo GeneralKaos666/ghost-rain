@@ -52,11 +52,10 @@ internal fun previewLines(): Array<String> {
 }
 
 /**
- * Live preview bridge (Task 8, Phase 2): pure Compose [RainPreview] inside a
- * [Card], fed by the current per-screen HUD geometry plus [RainSettings] on
- * every recomposition. The repo change listener in [SettingsScreen] recomposes on
- * any pref write, so slider/toggle edits refresh the preview through this
- * path. No `AndroidView` remains: the legacy `PreviewView` is deleted.
+ * Live preview host: a pure Compose [RainPreview] inside a [Card], fed by the
+ * current HUD geometry plus [RainSettings] on every recomposition. The repo
+ * change listener in [SettingsScreen] recomposes on any pref write, so slider
+ * and toggle edits refresh the preview through this path.
  *
  * @param animating rain loop on/off; the caller passes the activity
  * `resumed` state (host screen open + activity lifecycle).

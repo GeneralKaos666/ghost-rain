@@ -23,10 +23,9 @@ import androidx.compose.ui.platform.LocalContext
 import kotlin.math.roundToInt
 
 /**
- * Pure-Compose settings preview (Task 8, Phase 2). Replaces the legacy
- * `SettingsActivity.PreviewView` `AndroidView` bridge with a Compose [Canvas]
- * that drives the unchanged [RainRenderer] engine with the same
- * resize/draw/dt discipline, so the same prefs render the same preview:
+ * Pure-Compose settings preview: a [Canvas] that drives the shared
+ * [RainRenderer] with the same resize/draw/dt discipline as the wallpaper, so
+ * the same prefs render the same image:
  *
  * - Virtual-screen scaling: the engine is sized at the full display (`sw`/`sh`
  *   from display metrics) and drawn into the aspect-fitted rect under a

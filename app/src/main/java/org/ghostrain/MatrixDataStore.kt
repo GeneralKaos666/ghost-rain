@@ -21,9 +21,9 @@ import kotlinx.coroutines.runBlocking
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Phase 3 (Task 9) preference repository: DataStore Preferences is the
- * single source of truth, with a one-time `SharedPreferences` `"matrix"`
- * upgrade path preserving every key/value.
+ * Preference repository: DataStore Preferences is the single source of truth,
+ * with a one-time `SharedPreferences` `"matrix"` upgrade path preserving every
+ * key/value.
  *
  * - The DataStore delegate below declares a [SharedPreferencesMigration] for
  *   the same `"matrix"` name, so the first DataStore access on an upgraded

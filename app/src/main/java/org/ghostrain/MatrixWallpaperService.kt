@@ -15,13 +15,13 @@ import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 
 /**
- * GHOST-8 matrix-rain live wallpaper with a single configurable HUD (one config,
- * no home/lock branching). Per WALLPAPER_SPEC.md: stateful falling columns,
- * per-glyph brightness, heavy negative space, per-glyph "shimmer".
+ * Matrix-rain live wallpaper with one configurable HUD for both the home and
+ * the lock screen. The rain itself is drawn by [RainRenderer]; HUD lines come
+ * from [StatsSource] off the frame thread.
  *
- * The HUD's NET line still respects the real lock state at runtime (IP only when
- * unlocked); in the wallpaper-picker preview (isPreview()) it shows the IP so the
- * preview reflects what you built.
+ * The HUD's NET line respects the real lock state at runtime (IP only when
+ * unlocked); in the wallpaper-picker preview (`isPreview()`) it shows the IP so
+ * the preview reflects what was configured.
  */
 class MatrixWallpaperService : WallpaperService() {
 
