@@ -88,4 +88,13 @@
 
     <string name="hue_picker_description">Rain color hue picker, %1$d degrees</string>
     <string name="set_wallpaper_fallback">Open Settings -&gt; Wallpaper -&gt; Ghost Rain</string>
+
+    <string name="backup_heading">Settings backup</string>
+    <string name="backup_export">Export</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_saved">Settings exported</string>
+    <string name="backup_loaded">Settings imported</string>
+    <string name="backup_error">Could not read or write the backup file</string>
+    <string name="backup_import_description">Import settings from a file</string>
+    <string name="backup_file_name">ghost-rain-settings.json</string>
 </resources>

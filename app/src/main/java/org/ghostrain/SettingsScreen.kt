@@ -153,7 +153,8 @@ fun SettingsScreen() {
                 else -> MainScreen(
                         prefsTick = prefsTick,
                         resumed = resumed,
-                                onOpen = { screen = it }
+                        snacks = snacks,
+                        onOpen = { screen = it }
                 )
             }
         }
