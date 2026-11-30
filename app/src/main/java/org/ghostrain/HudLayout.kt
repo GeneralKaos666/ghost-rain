@@ -22,6 +22,15 @@ object HudLayout {
     )
 
     /**
+     * HUD text size in surface pixels. The wallpaper engine and the Settings
+     * preview both call this, so the glyph size follows the rain font size in
+     * both places (a base 13dp cell scaled by 1.05, the user's font-size
+     * multiplier, and the user's HUD scale).
+     */
+    fun hudTextSize(density: Float, fontSizeMul: Float, hudScale: Float): Float =
+            density * 13f * fontSizeMul * 1.05f * hudScale
+
+    /**
      * Place a panel of [textWidth] across [lineCount] lines of [textSize]
      * inside a [surfaceW] x [surfaceH] surface, anchored by the 0..1 fractions
      * [uX] and [uPos].

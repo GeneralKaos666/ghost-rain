@@ -2,12 +2,12 @@
 package org.ghostrain
 
 /**
- * Single source of HUD pref-key conventions and element-order logic, shared by
- * the wallpaper engine, the Settings screen, and (Tasks 4-5) the Compose UI.
+ * Single source of HUD pref-key conventions, layout tables, defaults, and
+ * element-order logic, shared by the wallpaper engine and every Settings
+ * screen.
  *
  * Pure Kotlin with no Android dependency so it runs on the JVM unit-test
- * source set. Previously these rules were duplicated between
- * [MatrixWallpaperService] (engine) and `SettingsActivity`.
+ * source set.
  */
 object HudPrefs {
 

@@ -181,7 +181,7 @@ fun RainPreview(
             lineP.color = previewTextArgb
             box.color = previewTextArgb
             boxFill.color = previewFillArgb
-            val textSize = density * 13f * 1.05f * scale
+            val textSize = HudLayout.hudTextSize(density, rain.fontSizeMul, scale)
             meas.textSize = textSize
             var panelW = 0f
             for (s in lines) panelW = maxOf(panelW, meas.measureText(s))

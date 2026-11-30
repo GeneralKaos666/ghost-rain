@@ -46,6 +46,7 @@ class MatrixWallpaperService : WallpaperService() {
         private var hudPos = 0.5f
         private var hudX = 0.5f
         private var hudScale = 1.0f
+        private var density = 1f
         private lateinit var rainRenderer: RainRenderer
         private lateinit var rainSettings: RainSettings
         private lateinit var stats: StatsSource
@@ -63,7 +64,8 @@ class MatrixWallpaperService : WallpaperService() {
 
         override fun onCreate(holder: SurfaceHolder) {
             super.onCreate(holder)
-            rainRenderer = RainRenderer(resources.displayMetrics.density)
+            density = resources.displayMetrics.density
+            rainRenderer = RainRenderer(density)
             stats = StatsSource(applicationContext)
 
             vt = try {
@@ -190,7 +192,7 @@ class MatrixWallpaperService : WallpaperService() {
             panel.color = frame.panelColor
             val n = hud.size
             if (n == 0) return
-            val size = rainRenderer.cell * 1.05f * hudScale
+            val size = HudLayout.hudTextSize(density, rainSettings.fontSizeMul, hudScale)
             hudText.textSize = size
             hudText.textAlign = Paint.Align.CENTER
             var panelW = 0f

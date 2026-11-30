@@ -32,6 +32,15 @@ class HudLayoutTest {
         }
     }
 
+    @Test fun hudTextSizeScalesWithFontSize() {
+        val normal = HudLayout.hudTextSize(2f, 1f, 1f)
+        assertEquals(normal * 2f, HudLayout.hudTextSize(2f, 2f, 1f), 0.001f)
+    }
+
+    @Test fun hudTextSizeMatchesDensityAndScale() {
+        assertEquals(2f * 13f * 1.5f * 1.05f * 1.2f, HudLayout.hudTextSize(2f, 1.5f, 1.2f), 0.001f)
+    }
+
     @Test fun emptyHudProducesZeroSizedPanel() {
         val p = HudLayout.place(1000f, 2000f, 0f, 0, 30f, 0.5f, 0.5f)
         assertEquals(0f, p.panelHeight, 0.01f)
