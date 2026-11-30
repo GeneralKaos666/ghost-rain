@@ -1,6 +1,6 @@
 # Quality Remediation Implementation Plan
 
-> **Status:** Tasks 1–15 and Task 16 Steps 1–3 and 5 shipped. Task 16 Step 4 (on-device frame timing) is the only remaining manual check. Checkboxes reflect shipped code, not manual verification. The glyph-pool step shipped in the follow-up work recorded in `docs/plans/2026-11-29-follow-up-quality.md`.
+> **Status:** Tasks 1–15 and Task 16 Steps 1–3 and 5 shipped. Task 16 Step 4 verified the frame-cost half on device on 2026-11-29; the visual banding half still needs human eyes because no image reading was used. Checkboxes reflect shipped code, not manual verification. The glyph-pool step shipped in the follow-up work recorded in `docs/plans/2026-11-29-follow-up-quality.md`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -1222,6 +1222,8 @@ Head glyph keeps saturation `0.30` and value `1.0`. Body keeps saturation `1.0` 
 Run: `./gradlew :app:assembleDebug`
 
 On device, set the wallpaper with shimmer 100%, FPS 60. Compare a screen recording before and after: no visible banding, and `adb shell dumpsys gfxinfo org.ghostrain` (or the HUD CPU line) shows no worse frame cost. Delete `_lastSettings` fingerprint state in `onDestroy` if it holds no other references.
+
+Device evidence, 2026-11-29, NX789J API 36: wallpaper set for home and lock; the Rain screen read back `Glyph shimmer: 100%` and `Frame rate: 60 fps`. Baseline `43cbdda` used 403 CPU jiffies over 10 s (4030 ms); current `0f3e1a2` used 130 jiffies (1300 ms), about 68% lower. `dumpsys gfxinfo org.ghostrain` reports zero frames for the direct Canvas wallpaper loop, so process CPU time was the frame-cost proxy. Visual banding was not inspected; no screenshot or recording was read.
 
 - [x] **Step 5: Commit**
 

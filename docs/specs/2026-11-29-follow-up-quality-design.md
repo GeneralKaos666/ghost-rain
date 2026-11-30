@@ -1,7 +1,7 @@
 # Follow-up Quality, Release Safety, and Settings Backup Design
 
 **Date:** 2026-11-29
-**Status:** implemented and verified on 2026-11-29; one manual on-device frame-timing check remains.
+**Status:** implemented and verified on 2026-11-29; on-device frame-cost check passed, visual banding check still needs human eyes.
 **Scope:** all ten findings from the 2026-11-29 repo review, including PR checks and settings export/import.
 
 ## Goal
