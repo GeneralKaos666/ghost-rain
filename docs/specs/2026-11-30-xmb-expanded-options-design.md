@@ -221,8 +221,9 @@ Behavior:
   `setParam(target, name, value)` per entry. Malformed input is ignored.
 - Target qualification is required because `opacity` exists in both settings
   objects.
-- `setPreset` accepts every value in `window.BG_GRADIENT_PRESET_OPTIONS`,
-  falls back to `08_night`, and resets tint to `37/89/179` for `default`.
+- `setPreset` accepts every value in `window.BG_GRADIENT_PRESET_OPTIONS` and
+  falls back to `08_night`. It does not touch RGB; tint is a persisted param,
+  so selecting `default` must not overwrite a custom color.
 - `setSpeed` is unchanged.
 
 ## Engine apply path
