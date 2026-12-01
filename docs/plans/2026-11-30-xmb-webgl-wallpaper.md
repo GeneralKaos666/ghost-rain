@@ -121,7 +121,7 @@ class XmbAssetsTest {
         "background-gradients-night.js", "spline-settings.js",
         "particles-settings.js", "settings-panels.js", "spline-reverse.js",
         "spline.js", "particles.js"
-    ).forEach { assertTrue(File(dir, it).isFile, it) }
+    ).forEach { assertTrue(it, File(dir, it).isFile) }
 
     @Test fun `control panels are removed`() =
         assertFalse(File(dir, "index.html").readText().contains("createSettingsPanel("))
@@ -130,7 +130,7 @@ class XmbAssetsTest {
         val html = File(dir, "index.html").readText()
         listOf("window.xmbWebGL2", "window.xmbReady", "window.setPaused",
                "window.setPreset", "window.setSpeed", "cancelAnimationFrame")
-            .forEach { assertTrue(html.contains(it), it) }
+            .forEach { assertTrue(it, html.contains(it)) }
     }
 
     @Test fun `license and provenance are bundled`() {
