@@ -124,6 +124,9 @@ object MatrixDataStore {
     fun getInt(key: String, def: Int): Int =
             synchronized(lock) { snapshot[key] as? Int ?: def }
 
+    fun getFloat(key: String, def: Float): Float =
+            synchronized(lock) { snapshot[key] as? Float ?: def }
+
     fun getString(key: String, def: String?): String? =
             synchronized(lock) { snapshot[key] as? String ?: def }
 
@@ -194,6 +197,12 @@ object MatrixDataStore {
     }
 
     fun putInt(key: String, value: Int) {
+        synchronized(lock) { snapshot[key] = value }
+        notifyChanged(key)
+        writes.submit(WriteOp.Put(key, value))
+    }
+
+    fun putFloat(key: String, value: Float) {
         synchronized(lock) { snapshot[key] = value }
         notifyChanged(key)
         writes.submit(WriteOp.Put(key, value))

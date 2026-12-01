@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Static detail header: title plus optional Reset action. */
@@ -118,3 +119,35 @@ internal fun HudSlider(
         )
     }
 }
+
+/**
+ * Float slider row snapped to a fixed step and shown with fixed decimals. Used
+ * by the XMB parameter rows, whose ranges are fractional.
+ */
+@Composable
+internal fun XmbFloatSlider(
+        label: String,
+        value: Float,
+        min: Float,
+        max: Float,
+        step: Float,
+        decimals: Int,
+        onValue: (Float) -> Unit
+) {
+    val shown = value.coerceIn(min, max)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text("$label: ${formatXmbValue(shown, decimals)}")
+        Slider(
+                value = shown,
+                onValueChange = { raw ->
+                    val snapped = ((raw - min) / step).roundToInt() * step + min
+                    onValue(snapped.coerceIn(min, max))
+                },
+                valueRange = min..max,
+                modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+private fun formatXmbValue(value: Float, decimals: Int): String =
+        String.format(Locale.US, "%.${decimals}f", value)

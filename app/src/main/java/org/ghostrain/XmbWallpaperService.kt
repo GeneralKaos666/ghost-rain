@@ -15,6 +15,25 @@ import android.view.WindowManager.InvalidDisplayException
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
+/**
+ * Builds the JS that pushes every registry parameter plus the preset and speed
+ * in one evaluateJavascript round trip. Pure so the payload shape is testable.
+ */
+internal fun xmbApplyScript(values: Map<XmbParam, Float>, preset: String, speed: Int): String {
+    val spline = linkedMapOf<String, Float>()
+    val particle = linkedMapOf<String, Float>()
+    for ((param, value) in values) {
+        when (param.target) {
+            XmbTarget.SPLINE -> spline[param.key] = value
+            XmbTarget.PARTICLE -> particle[param.key] = value
+        }
+    }
+    val splineJson = spline.entries.joinToString(",") { "\"${it.key}\":${it.value}" }
+    val particleJson = particle.entries.joinToString(",") { "\"${it.key}\":${it.value}" }
+    return "window.setParams({spline:{$splineJson},particle:{$particleJson}});" +
+            "window.setPreset(\"$preset\");window.setSpeed($speed);"
+}
+
 /** Live wallpaper that renders the bundled XMB page onto a virtual display. */
 class XmbWallpaperService : WallpaperService() {
 
@@ -48,9 +67,27 @@ class XmbWallpaperService : WallpaperService() {
         }
 
         private val repoListener: (String?) -> Unit = { key ->
-            if (key == null || key == XmbPrefs.KEY_PRESET || key == XmbPrefs.KEY_SPEED) {
-                refreshPrefs()
-                applyPrefs()
+            when {
+                key == null -> {
+                    refreshPrefs()
+                    applyPrefs()
+                }
+                key.startsWith("xmb") -> {
+                    when (key) {
+                        XmbPrefs.KEY_SUPPORTED -> Unit
+                        XmbPrefs.KEY_PRESET -> {
+                            refreshPrefs()
+                            applyPreset()
+                        }
+                        XmbPrefs.KEY_SPEED -> {
+                            refreshPrefs()
+                            applySpeed()
+                        }
+                        else -> XmbPrefs.paramForPrefKey(key)?.let { param ->
+                            applyParam(param, XmbPrefs.readParam(param))
+                        }
+                    }
+                }
             }
         }
 
@@ -75,8 +112,26 @@ class XmbWallpaperService : WallpaperService() {
         private fun applyPrefs() {
             if (!jsReady) return
             val webView = this.webView ?: return
-            val script = "window.setPreset(\"$preset\"); window.setSpeed($speed);"
-            webView.evaluateJavascript(script, null)
+            webView.evaluateJavascript(xmbApplyScript(XmbPrefs.allParamValues(), preset, speed), null)
+        }
+
+        private fun applyParam(param: XmbParam, value: Float) {
+            if (!jsReady) return
+            val webView = this.webView ?: return
+            webView.evaluateJavascript(
+                    "window.setParam(\"${param.target.wire}\", \"${param.key}\", $value)",
+                    null
+            )
+        }
+
+        private fun applyPreset() {
+            if (!jsReady) return
+            webView?.evaluateJavascript("window.setPreset(\"$preset\")", null)
+        }
+
+        private fun applySpeed() {
+            if (!jsReady) return
+            webView?.evaluateJavascript("window.setSpeed($speed)", null)
         }
 
         /**

@@ -101,4 +101,15 @@ class SettingsBackupTest {
         assertEquals(150, parsed[XmbPrefs.KEY_SPEED])
         assertEquals(true, parsed[XmbPrefs.KEY_SUPPORTED])
     }
+
+    @Test fun `every XMB parameter round-trips through backup`() {
+        val values = LinkedHashMap<String, Any?>()
+        for (param in XmbPrefs.params) {
+            values[XmbPrefs.prefKey(param)] = param.default
+        }
+        val parsed = SettingsBackup.parse(SettingsBackup.serialize(values))
+        for ((key, value) in values) {
+            assertEquals(value, parsed[key])
+        }
+    }
 }
