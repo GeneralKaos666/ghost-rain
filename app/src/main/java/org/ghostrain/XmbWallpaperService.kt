@@ -30,13 +30,21 @@ class XmbWallpaperService : WallpaperService() {
         private var jsReady = false
         private var webViewPaused = false
         private var listenerRegistered = false
+        private var readyAttempt = 0
 
         private var virtualDisplay: VirtualDisplay? = null
         private var webView: WebView? = null
         private var presentation: Presentation? = null
 
-        private val readyTimeout = Runnable {
-            if (!jsReady && webView != null) markUnsupported()
+        // A timeout is not a definite negative: retry the probe once, then stop.
+        private val readyTimeout = object : Runnable {
+            override fun run() {
+                val view = webView ?: return
+                if (jsReady || readyAttempt > 0) return
+                readyAttempt = 1
+                retryReadyProbe(view)
+                handler.postDelayed(this, 5_000L)
+            }
         }
 
         private val repoListener: (String?) -> Unit = { key ->
@@ -69,6 +77,27 @@ class XmbWallpaperService : WallpaperService() {
             val webView = this.webView ?: return
             val script = "window.setPreset(\"$preset\"); window.setSpeed($speed);"
             webView.evaluateJavascript(script, null)
+        }
+
+        /**
+         * Re-runs the readiness probe after a timeout. Only an explicit `false`
+         * marks the wallpaper unsupported; any other result is left to the
+         * second timeout.
+         */
+        private fun retryReadyProbe(view: WebView) {
+            view.evaluateJavascript(
+                "window.xmbWebGL2 === true && window.xmbReady === true"
+            ) { result ->
+                if (this@XmbEngine.webView !== view) return@evaluateJavascript
+                if (jsReady) return@evaluateJavascript
+                when (result) {
+                    "true" -> {
+                        jsReady = true
+                        applyPrefs()
+                    }
+                    "false" -> markUnsupported()
+                }
+            }
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -122,20 +151,23 @@ class XmbWallpaperService : WallpaperService() {
                 markUnsupported(holder)
                 return
             }
+            readyAttempt = 0
             this.webView = webView
             webView.setBackgroundColor(Color.BLACK)
             webView.settings.javaScriptEnabled = true
             webView.settings.allowFileAccess = true
             webView.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
+                    if (this@XmbEngine.webView !== view) return
                     view.evaluateJavascript(
                         "window.xmbWebGL2 === true && window.xmbReady === true"
                     ) { result ->
                         if (this@XmbEngine.webView !== view) return@evaluateJavascript
-                        if (result != "true") {
+                        if (result == "false") {
                             markUnsupported()
                             return@evaluateJavascript
                         }
+                        if (result != "true") return@evaluateJavascript
                         handler.removeCallbacks(readyTimeout)
                         jsReady = true
                         applyPrefs()
@@ -216,6 +248,7 @@ class XmbWallpaperService : WallpaperService() {
             }
             jsReady = false
             webViewPaused = false
+            readyAttempt = 0
             try {
                 presentation?.dismiss()
             } catch (_: Exception) {

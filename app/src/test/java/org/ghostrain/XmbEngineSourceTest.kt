@@ -93,6 +93,21 @@ class XmbEngineSourceTest {
         assertTrue(hidden.contains("if (!webViewPaused)"))
     }
 
+    @Test fun `page finish ignores callbacks from a replaced WebView`() {
+        val page = bodyOf("override fun onPageFinished(")
+        val guard = page.indexOf("this@XmbEngine.webView !== view")
+        val probe = page.indexOf("view.evaluateJavascript(")
+        assertTrue("missing identity guard", guard >= 0)
+        assertTrue("evaluateJavascript runs before identity guard", probe > guard)
+    }
+
+    @Test fun `ready timeout retries without marking unsupported`() {
+        val timeout = section(src, "private val readyTimeout", "private val repoListener")
+        assertTrue(timeout.contains("retryReadyProbe("))
+        assertFalse(timeout.contains("markUnsupported"))
+        assertFalse(timeout.contains("XmbPrefs.writeSupported(false)"))
+    }
+
     @Test fun `cleanup releases every engine resource`() {
         val cleanup = bodyOf("private fun cleanup()")
         assertTrue(cleanup.contains("MatrixDataStore.removeOnChangeListener"))

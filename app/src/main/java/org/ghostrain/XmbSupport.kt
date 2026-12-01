@@ -33,7 +33,9 @@ private const val PROBE_TIMEOUT_MS = 5_000L
  * A hidden WebView evaluates a canvas context probe on a local data page. The
  * result is cached through [XmbPrefs.writeSupported]; the returned state starts
  * from the stored value so the Settings row does not blink during the probe.
- * Any failure (no WebView feature, exception, or no callback) writes `false`.
+ * A missing WebView feature, an exception, or an explicit negative result writes
+ * `false`. A probe timeout is not a definite negative: it leaves the stored
+ * value unchanged and retries the probe once.
  */
 @Composable
 fun rememberXmbWebGl2Supported(): Boolean {
@@ -58,8 +60,29 @@ fun rememberXmbWebGl2Supported(): Boolean {
         }
     }
 
+    // Timeout retry: a slow page must not be recorded as unsupported.
+    fun retryProbe() {
+        val webView = webViewHolder[0] ?: return
+        try {
+            webView.evaluateJavascript(PROBE_SCRIPT) { result ->
+                settle(result == "true")
+            }
+        } catch (e: Exception) {
+            settle(false)
+        }
+    }
+
     DisposableEffect(canProbe) {
-        val timeout = Runnable { settle(false) }
+        var attempt = 0
+        val timeout = object : Runnable {
+            override fun run() {
+                if (settled[0]) return
+                if (attempt > 0) return
+                attempt = 1
+                retryProbe()
+                handler.postDelayed(this, PROBE_TIMEOUT_MS)
+            }
+        }
         if (canProbe) {
             handler.postDelayed(timeout, PROBE_TIMEOUT_MS)
         } else {
