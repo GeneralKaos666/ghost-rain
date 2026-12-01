@@ -89,4 +89,16 @@ class SettingsBackupTest {
                 """{"format":"ghost-rain-settings","version":1,"values":{"ok":true,"obj":{"x":1},"arr":[1]}}""")
         assertEquals(mapOf<String, Any>("ok" to true), parsed)
     }
+
+    @Test fun `XMB keys round-trip through backup`() {
+        val input = mapOf<String, Any>(
+            XmbPrefs.KEY_PRESET to "09_night",
+            XmbPrefs.KEY_SPEED to 150,
+            XmbPrefs.KEY_SUPPORTED to true
+        )
+        val parsed = SettingsBackup.parse(SettingsBackup.serialize(input))
+        assertEquals("09_night", parsed[XmbPrefs.KEY_PRESET])
+        assertEquals(150, parsed[XmbPrefs.KEY_SPEED])
+        assertEquals(true, parsed[XmbPrefs.KEY_SUPPORTED])
+    }
 }
