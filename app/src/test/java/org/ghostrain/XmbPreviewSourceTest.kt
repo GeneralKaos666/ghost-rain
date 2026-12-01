@@ -3,6 +3,7 @@
 package org.ghostrain
 
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,4 +22,16 @@ class XmbPreviewSourceTest {
 
     @Test fun `preview destroys the webview`() =
         assertTrue(src.contains("webView.destroy()"))
+
+    @Test fun `preview observation never consumes the drag`() {
+        assertTrue(src.contains("awaitEachGesture"))
+        assertTrue(src.contains("requireUnconsumed = false"))
+        assertFalse(src.contains("awaitPointerEvent().consume()"))
+        assertFalse(src.contains("change.consume()"))
+    }
+
+    @Test fun `preview detaches the webview before destroying it`() {
+        assertTrue(src.contains("webView.onPause()"))
+        assertTrue(src.contains("(webView.parent as? ViewGroup)?.removeView(webView)"))
+    }
 }

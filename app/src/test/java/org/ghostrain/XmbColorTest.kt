@@ -15,6 +15,13 @@ class XmbColorTest {
     @Test fun `gray and black have zero saturation`() {
         assertEquals(0f, rgbToHsv(128, 128, 128).saturation, 0.001f)
         assertEquals(0f, rgbToHsv(0, 0, 0).value, 0.001f)
+        assertEquals(0f, rgbToHsv(0, 0, 0).saturation, 0.001f)
+        assertEquals(0f, rgbToHsv(0, 0, 0).hue, 0.001f)
+        assertEquals(0f, rgbToHsv(128, 128, 128).hue, 0.001f)
+    }
+
+    @Test fun `hue 360 wraps to red`() {
+        assertEquals(Triple(255, 0, 0), hsvToRgb(XmbHsv(360f, 1f, 1f)))
     }
 
     @Test fun `rgb round trips within one channel step`() {

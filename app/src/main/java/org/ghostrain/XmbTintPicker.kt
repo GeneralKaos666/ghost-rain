@@ -4,6 +4,7 @@ package org.ghostrain
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,10 +30,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
  * Combined hue/brightness pad plus a saturation slider for the RGB tint of the
@@ -64,6 +69,33 @@ internal fun XmbTintPicker(red: Int, green: Int, blue: Int, onColor: (Int, Int, 
     }
     val swatchDescription = stringResource(R.string.xmb_tint_swatch)
     val padDescription = stringResource(R.string.xmb_tint_pad)
+    val swatchState =
+            stringResource(R.string.xmb_tint_swatch_value, red, green, blue)
+    val padState = stringResource(
+            R.string.xmb_tint_state,
+            hsv.hue.roundToInt(),
+            (hsv.value * 100f).roundToInt()
+    )
+    // Screen-reader actions run outside composition, so they read the newest
+    // hsv through latestHsv and never a stale frame.
+    val padActions = listOf(
+            CustomAccessibilityAction(stringResource(R.string.xmb_tint_hue_up)) {
+                latestEmit(latestHsv.copy(hue = (latestHsv.hue + 10f).coerceIn(0f, 360f)))
+                true
+            },
+            CustomAccessibilityAction(stringResource(R.string.xmb_tint_hue_down)) {
+                latestEmit(latestHsv.copy(hue = (latestHsv.hue - 10f).coerceIn(0f, 360f)))
+                true
+            },
+            CustomAccessibilityAction(stringResource(R.string.xmb_tint_brightness_up)) {
+                latestEmit(latestHsv.copy(value = (latestHsv.value + 0.05f).coerceIn(0f, 1f)))
+                true
+            },
+            CustomAccessibilityAction(stringResource(R.string.xmb_tint_brightness_down)) {
+                latestEmit(latestHsv.copy(value = (latestHsv.value - 0.05f).coerceIn(0f, 1f)))
+                true
+            }
+    )
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -75,31 +107,47 @@ internal fun XmbTintPicker(red: Int, green: Int, blue: Int, onColor: (Int, Int, 
                     modifier = Modifier.size(32.dp)
                             .clip(CircleShape)
                             .background(Color(red, green, blue))
-                            .semantics { contentDescription = swatchDescription }
+                            .semantics {
+                                contentDescription = swatchDescription
+                                stateDescription = swatchState
+                            }
             )
         }
         var padSize by remember { mutableStateOf(IntSize.Zero) }
+        // Shared by the drag and tap handlers so both pick the same hue/value.
+        val emitAt = { x: Float, y: Float ->
+            if (padSize.width > 0 && padSize.height > 0) {
+                val hue = (x / padSize.width * 360f).coerceIn(0f, 360f)
+                val value = (1f - y / padSize.height).coerceIn(0f, 1f)
+                latestEmit(latestHsv.copy(hue = hue, value = value))
+            }
+        }
         Canvas(
                 modifier = Modifier.fillMaxWidth()
                         .height(160.dp)
                         .onSizeChanged { padSize = it }
-                        .semantics { contentDescription = padDescription }
+                        .semantics {
+                            contentDescription = padDescription
+                            stateDescription = padState
+                            customActions = padActions
+                        }
                         .pointerInput(padSize) {
                             if (padSize.width <= 0 || padSize.height <= 0) {
                                 return@pointerInput
                             }
-                            fun emit(x: Float, y: Float) {
-                                val hue = (x / padSize.width * 360f).coerceIn(0f, 360f)
-                                val value = (1f - y / padSize.height).coerceIn(0f, 1f)
-                                latestEmit(latestHsv.copy(hue = hue, value = value))
-                            }
                             detectDragGestures(
-                                    onDragStart = { emit(it.x, it.y) },
+                                    onDragStart = { emitAt(it.x, it.y) },
                                     onDrag = { change, _ ->
                                         change.consume()
-                                        emit(change.position.x, change.position.y)
+                                        emitAt(change.position.x, change.position.y)
                                     }
                             )
+                        }
+                        .pointerInput(padSize) {
+                            if (padSize.width <= 0 || padSize.height <= 0) {
+                                return@pointerInput
+                            }
+                            detectTapGestures { offset -> emitAt(offset.x, offset.y) }
                         }
         ) {
             val saturation = hsv.saturation

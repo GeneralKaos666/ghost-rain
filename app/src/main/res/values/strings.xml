@@ -131,6 +131,12 @@
     <string name="xmb_tint_saturation">Saturation</string>
     <string name="xmb_tint_swatch">Tint color</string>
     <string name="xmb_tint_pad">Hue and brightness</string>
+    <string name="xmb_tint_state">Hue %1$d°, brightness %2$d%%</string>
+    <string name="xmb_tint_hue_up">Increase hue</string>
+    <string name="xmb_tint_hue_down">Decrease hue</string>
+    <string name="xmb_tint_brightness_up">Increase brightness</string>
+    <string name="xmb_tint_brightness_down">Decrease brightness</string>
+    <string name="xmb_tint_swatch_value">RGB %1$d, %2$d, %3$d</string>
     <string name="xmb_param_color_r">Tint red</string>
     <string name="xmb_param_color_g">Tint green</string>
     <string name="xmb_param_color_b">Tint blue</string>
