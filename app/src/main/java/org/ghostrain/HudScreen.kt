@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -159,14 +160,24 @@ internal fun HudSection(
                                     modifier = Modifier.semantics {
                                         contentDescription = moveUpDescription
                                     }
-                            ) { Text("\u25B2") }
+                            ) {
+                                Text(
+                                        "\u25B2",
+                                        modifier = Modifier.clearAndSetSemantics {}
+                                )
+                            }
                             IconButton(
                                     onClick = { moveOrder(order, idx, 1) },
                                     enabled = idx < order.size - 1,
                                     modifier = Modifier.semantics {
                                         contentDescription = moveDownDescription
                                     }
-                            ) { Text("\u25BC") }
+                            ) {
+                                Text(
+                                        "\u25BC",
+                                        modifier = Modifier.clearAndSetSemantics {}
+                                )
+                            }
                         }
                     }
             )

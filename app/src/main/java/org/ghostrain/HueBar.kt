@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -96,19 +98,22 @@ fun HueBar(
     val barPaint = remember {
         Paint(Paint.ANTI_ALIAS_FLAG)
     }
-    val borderPaint = remember {
+    val borderColor = MaterialTheme.colorScheme.outline
+    val thumbFillColor = MaterialTheme.colorScheme.surface
+    val thumbStrokeColor = MaterialTheme.colorScheme.onSurface
+    val borderPaint = remember(borderColor, density) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            color = 0xFF555555.toInt()
+            color = borderColor.toArgb()
             strokeWidth = dpPx(0.5f).toFloat()
         }
     }
-    val thumbFill = remember {
-        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    val thumbFill = remember(thumbFillColor, density) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = thumbFillColor.toArgb() }
     }
-    val thumbStroke = remember {
+    val thumbStroke = remember(thumbStrokeColor, density) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF222222.toInt()
+            color = thumbStrokeColor.toArgb()
             style = Paint.Style.STROKE
             strokeWidth = dpPx(1.5f).toFloat()
         }

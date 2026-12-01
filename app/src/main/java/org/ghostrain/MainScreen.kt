@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -151,7 +152,13 @@ private fun NavRow(title: String, subtitle: String, onClick: () -> Unit) {
     ListItem(
             headlineContent = { Text(title) },
             supportingContent = { Text(subtitle) },
-            trailingContent = { Text("\u203A", style = MaterialTheme.typography.headlineSmall) },
+            trailingContent = {
+                Text(
+                        "\u203A",
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.clearAndSetSemantics {}
+                )
+            },
             modifier = Modifier.clickable(onClick = onClick).heightIn(min = 64.dp)
     )
 }

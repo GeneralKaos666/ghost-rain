@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.ghostrain
 
-import androidx.activity.compose.BackHandler
+import android.app.Activity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -15,6 +18,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -23,25 +29,45 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 
 internal const val SCREEN_MAIN = "main"
 internal const val SCREEN_HUD = "hud"
 internal const val SCREEN_RAIN = "rain"
 internal const val SCREEN_XMB = "xmb"
 
+/** Max content width on larger windows, so rows never stretch edge to edge. */
+private val MEDIUM_MAX_WIDTH = 600.dp
+private val EXPANDED_MAX_WIDTH = 720.dp
+
 /**
  * Compose settings host: single config (no HOME/LOCK split), one screen at a
- * time — a main menu plus HUD / Rain / XMB detail screens.
+ * time on a [NavHost] — a main menu plus HUD / Rain / XMB detail screens.
+ *
+ * Navigation is the single source of truth for "which screen": the back
+ * button, the system back gesture (with predictive back) and the top bar
+ * back action all pop the same back stack. Every route is top-level, so
+ * navigating between detail screens never stacks duplicates.
  *
  * The main menu hosts the live [PreviewBridge]; HUD and Rain detail screens
  * each repeat the preview at the top so tweaks give instant feedback. The HUD
  * screen also hosts [LayoutsRow] (layouts snapshot HUD prefs). Only one
  * screen composes at a time, so only one [RainPreview] frame loop runs.
+ *
+ * Adaptive: content is capped at [MEDIUM_MAX_WIDTH] / [EXPANDED_MAX_WIDTH] and
+ * centered once the window leaves the compact width class.
  *
  * Restoration notes (legacy `SettingsActivity` behavior, kept verbatim):
  * - The SET button writes `lastAppliedVersion` optimistically before launching
@@ -61,10 +87,12 @@ internal const val SCREEN_XMB = "xmb"
  * scrollable Columns (no lazy item scopes), so there is no stale-scope class
  * of bug here.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun SettingsScreen() {
-    var screen by rememberSaveable { mutableStateOf(SCREEN_MAIN) }
+    val nav = rememberNavController()
+    val backStackEntry by nav.currentBackStackEntryAsState()
+    val route = backStackEntry?.destination?.route ?: SCREEN_MAIN
     // Which named layout the layouts row shows as loaded. Hoisted here (not in
     // LayoutsRow) so the HUD Reset — a different screen — can clear the label,
     // exactly like legacy resetHud cleared currentLayout.
@@ -100,20 +128,23 @@ fun SettingsScreen() {
         }
     }
     val snacks = remember { SnackbarHostState() }
-    // Legacy saves may still hold "display" (removed screen): fall back to main.
-    val effectiveScreen = when (screen) {
-        SCREEN_HUD, SCREEN_RAIN, SCREEN_XMB -> screen
-        else -> SCREEN_MAIN
+    val activity = LocalContext.current as? Activity
+    val maxContentWidth: Dp? = if (activity == null) {
+        null
+    } else {
+        when (calculateWindowSizeClass(activity).widthSizeClass) {
+            WindowWidthSizeClass.Compact -> null
+            WindowWidthSizeClass.Medium -> MEDIUM_MAX_WIDTH
+            else -> EXPANDED_MAX_WIDTH
+        }
     }
-
-    BackHandler(enabled = effectiveScreen != SCREEN_MAIN) { screen = SCREEN_MAIN }
 
     Scaffold(
             topBar = {
                 TopAppBar(
                         title = {
                             Text(stringResource(
-                                    when (effectiveScreen) {
+                                    when (route) {
                                         SCREEN_HUD -> R.string.title_hud
                                         SCREEN_RAIN -> R.string.title_rain
                                         SCREEN_XMB -> R.string.title_xmb
@@ -122,8 +153,8 @@ fun SettingsScreen() {
                             ))
                         },
                         navigationIcon = {
-                            if (effectiveScreen != SCREEN_MAIN) {
-                                TextButton(onClick = { screen = SCREEN_MAIN }) {
+                            if (route != SCREEN_MAIN) {
+                                TextButton(onClick = { nav.navigateUp() }) {
                                     Text(stringResource(R.string.action_back))
                                 }
                             }
@@ -132,35 +163,55 @@ fun SettingsScreen() {
             },
             snackbarHost = { SnackbarHost(snacks) }
     ) { padding ->
-        Column(
-                modifier = Modifier.fillMaxSize().padding(padding)
+        Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter
         ) {
-            when (effectiveScreen) {
-                SCREEN_HUD -> DetailScreen {
-                    HudSection(
-                            animating = resumed,
-                            snapshotVersion = prefsTick,
+            NavHost(
+                    navController = nav,
+                    startDestination = SCREEN_MAIN,
+                    modifier = if (maxContentWidth == null) {
+                        Modifier.fillMaxSize()
+                    } else {
+                        Modifier.fillMaxHeight().width(maxContentWidth)
+                    }
+            ) {
+                composable(SCREEN_MAIN) {
+                    MainScreen(
+                            prefsTick = prefsTick,
+                            resumed = resumed,
                             snacks = snacks,
-                            currentLayout = currentLayout,
-                            onLayoutChange = { currentLayout = it }
+                            onOpen = { destination ->
+                                // Every route is top-level: no duplicate entries.
+                                nav.navigate(destination) { launchSingleTop = true }
+                            }
                     )
                 }
-                SCREEN_RAIN -> DetailScreen {
-                    RainSection(
-                            animating = resumed,
-                            snapshotVersion = prefsTick,
-                            snacks = snacks
-                    )
+                composable(SCREEN_HUD) {
+                    DetailScreen {
+                        HudSection(
+                                animating = resumed,
+                                snapshotVersion = prefsTick,
+                                snacks = snacks,
+                                currentLayout = currentLayout,
+                                onLayoutChange = { currentLayout = it }
+                        )
+                    }
                 }
-                SCREEN_XMB -> DetailScreen {
-                    XmbSection(animating = resumed, snapshotVersion = prefsTick)
+                composable(SCREEN_RAIN) {
+                    DetailScreen {
+                        RainSection(
+                                animating = resumed,
+                                snapshotVersion = prefsTick,
+                                snacks = snacks
+                        )
+                    }
                 }
-                else -> MainScreen(
-                        prefsTick = prefsTick,
-                        resumed = resumed,
-                        snacks = snacks,
-                        onOpen = { screen = it }
-                )
+                composable(SCREEN_XMB) {
+                    DetailScreen {
+                        XmbSection(animating = resumed, snapshotVersion = prefsTick)
+                    }
+                }
             }
         }
     }
@@ -176,5 +227,3 @@ private fun DetailScreen(content: @Composable ColumnScope.() -> Unit) {
         content()
     }
 }
-
-/** Main menu: status/setup, live preview, plus HUD/Rain/XMB entries. */

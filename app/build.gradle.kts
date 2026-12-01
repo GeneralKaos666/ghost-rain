@@ -54,10 +54,16 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
+    implementation(libs.compose.material3.windowsize)
+    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
+    // Screen host: NavHost + back stack (predictive back across settings screens).
+    implementation(libs.androidx.navigation.compose)
     // SharedPreferences "matrix" -> DataStore Preferences one-time migration;
     // the engine and every Settings screen read via MatrixDataStore.
     implementation(libs.androidx.datastore.preferences)
+    // Compose previews only; never bundled in release.
+    debugImplementation(libs.compose.ui.tooling)
 }
 
 // Built-in Kotlin (AGP 9+) defaults jvmTarget from compileOptions.targetCompatibility;

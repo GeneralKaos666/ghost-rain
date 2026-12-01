@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +99,9 @@ internal fun XmbTintPicker(red: Int, green: Int, blue: Int, onColor: (Int, Int, 
     )
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        // Hoisted: theme reads are composable-only, the Canvas draw scope is not.
+        val thumbFillColor = MaterialTheme.colorScheme.surface
+        val thumbOutlineColor = MaterialTheme.colorScheme.onSurface
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                     stringResource(R.string.xmb_tint_heading),
@@ -167,8 +171,8 @@ internal fun XmbTintPicker(red: Int, green: Int, blue: Int, onColor: (Int, Int, 
             val thumbY = ((1f - hsv.value) * size.height)
                     .coerceIn(thumbRadius + outline, size.height - thumbRadius - outline)
             val center = Offset(thumbX, thumbY)
-            drawCircle(Color.Black, radius = thumbRadius + outline, center = center)
-            drawCircle(Color.White, radius = thumbRadius, center = center)
+            drawCircle(thumbOutlineColor, radius = thumbRadius + outline, center = center)
+            drawCircle(thumbFillColor, radius = thumbRadius, center = center)
         }
         Spacer(modifier = Modifier.height(8.dp))
         XmbFloatSlider(

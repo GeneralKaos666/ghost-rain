@@ -116,6 +116,7 @@ internal fun HudSlider(
                 valueRange = min.toFloat()..max.toFloat(),
                 steps = (max - min - 1).coerceAtLeast(0),
                 modifier = Modifier.fillMaxWidth()
+                        .semantics { contentDescription = label }
         )
     }
 }
@@ -145,6 +146,7 @@ internal fun XmbFloatSlider(
                 },
                 valueRange = min..max,
                 modifier = Modifier.fillMaxWidth()
+                        .semantics { contentDescription = label }
         )
     }
 }
