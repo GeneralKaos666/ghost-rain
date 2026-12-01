@@ -50,7 +50,7 @@ internal fun XmbSection(snapshotVersion: Int) {
             Text(stringResource(R.string.xmb_group_background))
             PresetPicker(preset)
             Spacer(modifier = Modifier.height(8.dp))
-            if (preset == "default") {
+            if (preset == XmbPrefs.ORIGINAL_PRESET) {
                 for (param in XmbPrefs.curatedParams.filter { it.group == XmbGroup.TINT }) {
                     XmbParamRow(param, snapshotVersion)
                 }
@@ -139,7 +139,8 @@ private fun PresetPicker(current: String) {
         ) {
             Text(
                     when {
-                        current == "default" -> stringResource(R.string.xmb_preset_original)
+                        current == XmbPrefs.ORIGINAL_PRESET ->
+                            stringResource(R.string.xmb_preset_original)
                         current.endsWith("_day") ->
                             stringResource(R.string.xmb_preset_day, presetMonth(current))
                         current.endsWith("_night") ->
@@ -151,14 +152,14 @@ private fun PresetPicker(current: String) {
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
                     text = { Text(stringResource(R.string.xmb_preset_original)) },
-                    onClick = { XmbPrefs.writePreset("default"); expanded = false }
+                    onClick = { XmbPrefs.writePreset(XmbPrefs.ORIGINAL_PRESET); expanded = false }
             )
             Text(
                     stringResource(R.string.xmb_group_day),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             for (m in 1..12) {
-                val id = "%02d_day".format(m)
+                val id = XmbPrefs.presetId(m, night = false)
                 DropdownMenuItem(
                         text = { Text(stringResource(R.string.xmb_preset_day, presetMonth(id))) },
                         onClick = { XmbPrefs.writePreset(id); expanded = false }
@@ -169,7 +170,7 @@ private fun PresetPicker(current: String) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             for (m in 1..12) {
-                val id = "%02d_night".format(m)
+                val id = XmbPrefs.presetId(m, night = true)
                 DropdownMenuItem(
                         text = { Text(stringResource(R.string.xmb_preset_night, presetMonth(id))) },
                         onClick = { XmbPrefs.writePreset(id); expanded = false }

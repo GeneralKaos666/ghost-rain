@@ -127,9 +127,7 @@ class XmbEngineSourceTest {
 
     @Test fun `ready apply sends all params and dedicated calls`() {
         val apply = bodyOf("private fun applyPrefs()")
-        assertTrue(apply.contains("window.setParams("))
-        assertTrue(apply.contains("window.setPreset("))
-        assertTrue(apply.contains("window.setSpeed("))
+        assertTrue(apply.contains("xmbApplyScript("))
         assertTrue(apply.contains("allParamValues()"))
     }
 

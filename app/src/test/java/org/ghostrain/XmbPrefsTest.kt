@@ -3,6 +3,7 @@
 package org.ghostrain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,22 +17,22 @@ class XmbPrefsTest {
 
     @Test fun `preset ids are whitelisted`() =
         assertEquals(
-            listOf("default") +
-                (1..12).map { "%02d_day".format(it) } +
-                (1..12).map { "%02d_night".format(it) },
+            listOf(XmbPrefs.ORIGINAL_PRESET) +
+                (1..12).map { XmbPrefs.presetId(it, night = false) } +
+                (1..12).map { XmbPrefs.presetId(it, night = true) },
             XmbPrefs.PRESET_IDS
         )
 
     @Test fun `gradient preset mapping is exact`() {
         for (id in XmbPrefs.PRESET_IDS) assertEquals(id, XmbPrefs.gradientPreset(id))
         assertEquals("12_day", XmbPrefs.gradientPreset("12_day"))
-        assertEquals("default", XmbPrefs.gradientPreset("default"))
+        assertEquals("default", XmbPrefs.gradientPreset(XmbPrefs.ORIGINAL_PRESET))
         assertEquals("08_night", XmbPrefs.gradientPreset("08_night"))
         assertEquals("09_night", XmbPrefs.gradientPreset("09_night"))
     }
 
     @Test fun `rgb only applies to default preset`() {
-        assertEquals(Triple(37, 89, 179), XmbPrefs.presetRgb("default"))
+        assertEquals(Triple(37, 89, 179), XmbPrefs.presetRgb(XmbPrefs.ORIGINAL_PRESET))
         assertNull(XmbPrefs.presetRgb("08_night"))
     }
 
@@ -78,11 +79,36 @@ class XmbPrefsTest {
 
     @Test fun `preset list has every month day and night`() {
         assertEquals(25, XmbPrefs.PRESET_IDS.size)
-        assertEquals("default", XmbPrefs.PRESET_IDS.first())
+        assertEquals(XmbPrefs.ORIGINAL_PRESET, XmbPrefs.PRESET_IDS.first())
         for (m in 1..12) {
-            assertTrue(XmbPrefs.PRESET_IDS.contains("%02d_day".format(m)))
-            assertTrue(XmbPrefs.PRESET_IDS.contains("%02d_night".format(m)))
+            assertTrue(XmbPrefs.PRESET_IDS.contains(XmbPrefs.presetId(m, night = false)))
+            assertTrue(XmbPrefs.PRESET_IDS.contains(XmbPrefs.presetId(m, night = true)))
         }
+    }
+
+    @Test fun `preset ids stay ascii under arabic locale`() {
+        val previous = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"))
+            assertEquals("01_day", XmbPrefs.presetId(1, night = false))
+            assertEquals("01_night", XmbPrefs.presetId(1, night = true))
+            assertEquals("01_day", XmbPrefs.PRESET_IDS[1])
+            assertTrue(XmbPrefs.PRESET_IDS.all { id -> id.all { it.code < 128 } })
+        } finally {
+            java.util.Locale.setDefault(previous)
+        }
+    }
+
+    @Test fun `reset entries cover preset speed and both opacities`() {
+        val entries = XmbPrefs.resetEntries()
+        assertEquals(XmbPrefs.DEFAULT_PRESET, entries[XmbPrefs.KEY_PRESET])
+        assertEquals(XmbPrefs.DEFAULT_SPEED, entries[XmbPrefs.KEY_SPEED])
+        assertFalse(entries.containsKey(XmbPrefs.KEY_SUPPORTED))
+        assertEquals(XmbPrefs.params.size + 2, entries.size)
+        val spline = XmbPrefs.params.first { it.target == XmbTarget.SPLINE && it.key == "opacity" }
+        val particle = XmbPrefs.params.first { it.target == XmbTarget.PARTICLE && it.key == "opacity" }
+        assertEquals(spline.default, entries[XmbPrefs.prefKey(spline)])
+        assertEquals(particle.default, entries[XmbPrefs.prefKey(particle)])
     }
 
     @Test fun `clampParam rejects non-finite and clamps range`() {

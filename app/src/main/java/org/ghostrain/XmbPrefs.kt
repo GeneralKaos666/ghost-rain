@@ -2,6 +2,7 @@
 package org.ghostrain
 
 import androidx.annotation.StringRes
+import java.util.Locale
 
 /**
  * Typed registry entries for the expanded XMB controls. Every parameter is
@@ -51,16 +52,27 @@ object XmbPrefs {
     /** Ocean-night preset used until the user picks another. */
     const val DEFAULT_PRESET = "08_night"
 
+    /** RGB-slider preset, the only one that is not image-backed. */
+    const val ORIGINAL_PRESET = "default"
+
     /** Percent of nominal animation speed. */
     const val DEFAULT_SPEED = 100
     const val MIN_SPEED = 25
     const val MAX_SPEED = 200
 
+    /**
+     * Upstream preset id for a month and day/night flag. ASCII digits are
+     * required: the JS bridge only accepts upstream ids, so a locale with
+     * non-ASCII digits would make every month preset fall back.
+     */
+    fun presetId(month: Int, night: Boolean): String =
+            String.format(Locale.ROOT, "%02d_%s", month, if (night) "night" else "day")
+
     /** Supported XMB backgrounds; anything else falls back to [DEFAULT_PRESET]. */
     val PRESET_IDS: List<String> = buildList {
-        add("default")
-        for (m in 1..12) add("%02d_day".format(m))
-        for (m in 1..12) add("%02d_night".format(m))
+        add(ORIGINAL_PRESET)
+        for (m in 1..12) add(presetId(m, night = false))
+        for (m in 1..12) add(presetId(m, night = true))
     }
 
     val params: List<XmbParam> = listOf(
@@ -143,11 +155,16 @@ object XmbPrefs {
 
     fun allParamValues(): Map<XmbParam, Float> = params.associateWith { readParam(it) }
 
-    fun resetAll() {
+    /** Every value reset restores: preset, speed, and each registry param. */
+    fun resetEntries(): Map<String, Any> {
         val entries = LinkedHashMap<String, Any>()
+        entries[KEY_PRESET] = DEFAULT_PRESET
+        entries[KEY_SPEED] = DEFAULT_SPEED
         for (param in params) entries[prefKey(param)] = param.default
-        MatrixDataStore.putAll(entries)
+        return entries
     }
+
+    fun resetAll() = MatrixDataStore.putAll(resetEntries())
 
     /** Whitelisted preset id, or [DEFAULT_PRESET] for `null`/unknown input. */
     fun preset(id: String?): String = PRESET_IDS.firstOrNull { it == id } ?: DEFAULT_PRESET
@@ -160,7 +177,7 @@ object XmbPrefs {
 
     /** RGB tint for the `default` preset; the other presets are image-backed. */
     fun presetRgb(id: String): Triple<Int, Int, Int>? =
-            if (id == "default") Triple(37, 89, 179) else null
+            if (id == ORIGINAL_PRESET) Triple(37, 89, 179) else null
 
     /** Speed percent clamped to the Settings slider range. */
     fun clampSpeed(value: Int): Int = value.coerceIn(MIN_SPEED, MAX_SPEED)
