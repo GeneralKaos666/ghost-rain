@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package org.ghostrain
+
+import android.app.Presentation
+import android.content.Context
+import android.graphics.Color
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.os.Handler
+import android.os.Looper
+import android.service.wallpaper.WallpaperService
+import android.view.SurfaceHolder
+import android.view.ViewGroup
+import android.view.WindowManager.InvalidDisplayException
+import android.webkit.WebView
+import android.webkit.WebViewClient
+
+/** Live wallpaper that renders the bundled XMB page onto a virtual display. */
+class XmbWallpaperService : WallpaperService() {
+
+    override fun onCreateEngine(): Engine = XmbEngine()
+
+    inner class XmbEngine : Engine() {
+
+        private val handler = Handler(Looper.getMainLooper())
+
+        private var preset = XmbPrefs.DEFAULT_PRESET
+        private var speed = XmbPrefs.DEFAULT_SPEED
+        private var visible = false
+        private var jsReady = false
+        private var listenerRegistered = false
+
+        private var virtualDisplay: VirtualDisplay? = null
+        private var webView: WebView? = null
+        private var presentation: Presentation? = null
+
+        private val readyTimeout = Runnable {
+            if (!jsReady && webView != null) markUnsupported()
+        }
+
+        private val repoListener: (String?) -> Unit = { key ->
+            if (key == null || key == XmbPrefs.KEY_PRESET || key == XmbPrefs.KEY_SPEED) {
+                refreshPrefs()
+                applyPrefs()
+            }
+        }
+
+        override fun onCreate(holder: SurfaceHolder) {
+            super.onCreate(holder)
+            MatrixDataStore.startup(applicationContext)
+            refreshPrefs()
+            ensureListener()
+        }
+
+        private fun ensureListener() {
+            if (listenerRegistered) return
+            MatrixDataStore.addOnChangeListener(repoListener)
+            listenerRegistered = true
+        }
+
+        private fun refreshPrefs() {
+            preset = XmbPrefs.gradientPreset(XmbPrefs.readPreset())
+            speed = XmbPrefs.readSpeed()
+        }
+
+        private fun applyPrefs() {
+            if (!jsReady) return
+            val webView = this.webView ?: return
+            val script = "window.setPreset(\"$preset\"); window.setSpeed($speed);"
+            webView.evaluateJavascript(script, null)
+        }
+
+        override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+            super.onSurfaceChanged(holder, format, width, height)
+            if (width <= 0 || height <= 0) return
+            val densityDpi = resources.displayMetrics.densityDpi
+
+            // Resize the existing display; JS and WebView state must survive it.
+            val virtualDisplay = this.virtualDisplay
+            if (virtualDisplay != null) {
+                virtualDisplay.resize(width, height, densityDpi)
+                return
+            }
+
+            if (!XmbPrefs.readSupported()) {
+                clearSurface(holder)
+                return
+            }
+
+            ensureListener()
+            val displayManager = getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+            if (displayManager == null) {
+                markUnsupported(holder)
+                return
+            }
+            val virtualDisplayNew = try {
+                displayManager.createVirtualDisplay(
+                    "XmbWallpaperDisplay",
+                    width,
+                    height,
+                    densityDpi,
+                    holder.surface,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
+                            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
+                )
+            } catch (_: Exception) {
+                markUnsupported(holder)
+                return
+            }
+            this.virtualDisplay = virtualDisplayNew
+
+            val displayContext = try {
+                createDisplayContext(virtualDisplayNew.display)
+            } catch (_: Exception) {
+                markUnsupported(holder)
+                return
+            }
+            val webView = try {
+                WebView(displayContext)
+            } catch (_: Exception) {
+                markUnsupported(holder)
+                return
+            }
+            this.webView = webView
+            webView.setBackgroundColor(Color.BLACK)
+            webView.settings.javaScriptEnabled = true
+            webView.settings.allowFileAccess = true
+            webView.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    view.evaluateJavascript(
+                        "window.xmbWebGL2 === true && window.xmbReady === true"
+                    ) { result ->
+                        if (this@XmbEngine.webView !== view) return@evaluateJavascript
+                        if (result != "true") {
+                            markUnsupported()
+                            return@evaluateJavascript
+                        }
+                        handler.removeCallbacks(readyTimeout)
+                        jsReady = true
+                        applyPrefs()
+                        if (!visible) {
+                            view.evaluateJavascript("window.setPaused(true)", null)
+                        }
+                    }
+                    handler.postDelayed(readyTimeout, 5_000L)
+                }
+            }
+            webView.loadUrl("file:///android_asset/xmb/index.html")
+
+            val presentation = try {
+                Presentation(displayContext, virtualDisplayNew.display)
+            } catch (_: Exception) {
+                markUnsupported(holder)
+                return
+            }
+            this.presentation = presentation
+            presentation.setContentView(webView, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+            try {
+                presentation.show()
+            } catch (_: InvalidDisplayException) {
+                markUnsupported(holder)
+            }
+        }
+
+        override fun onVisibilityChanged(visible: Boolean) {
+            super.onVisibilityChanged(visible)
+            this.visible = visible
+            val webView = this.webView ?: return
+            if (visible) {
+                webView.onResume()
+                if (jsReady) webView.evaluateJavascript("window.setPaused(false)", null)
+            } else {
+                if (jsReady) webView.evaluateJavascript("window.setPaused(true)", null)
+                webView.onPause()
+            }
+        }
+
+        private fun markUnsupported(holder: SurfaceHolder = surfaceHolder) {
+            XmbPrefs.writeSupported(false)
+            cleanup()
+            clearSurface(holder)
+        }
+
+        private fun clearSurface(holder: SurfaceHolder) {
+            try {
+                val canvas = holder.lockCanvas() ?: return
+                try {
+                    canvas.drawColor(Color.BLACK)
+                } finally {
+                    holder.unlockCanvasAndPost(canvas)
+                }
+            } catch (_: Exception) {
+                // Surface may already be gone; black is the normal background.
+            }
+        }
+
+        private fun cleanup() {
+            handler.removeCallbacks(readyTimeout)
+            if (listenerRegistered) {
+                MatrixDataStore.removeOnChangeListener(repoListener)
+                listenerRegistered = false
+            }
+            jsReady = false
+            try {
+                presentation?.dismiss()
+            } catch (_: Exception) {
+                // Already dismissed.
+            }
+            presentation = null
+            try {
+                webView?.destroy()
+            } catch (_: Exception) {
+                // WebView already released.
+            }
+            webView = null
+            try {
+                virtualDisplay?.release()
+            } catch (_: Exception) {
+                // Virtual display already released.
+            }
+            virtualDisplay = null
+        }
+
+        override fun onSurfaceDestroyed(holder: SurfaceHolder) {
+            cleanup()
+            super.onSurfaceDestroyed(holder)
+        }
+
+        override fun onDestroy() {
+            cleanup()
+            super.onDestroy()
+        }
+    }
+}
