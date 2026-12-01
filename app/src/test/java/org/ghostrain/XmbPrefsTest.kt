@@ -44,4 +44,6 @@ class XmbPrefsTest {
         assertEquals(true, XmbPrefs.supportedFrom(null))
         assertEquals(false, XmbPrefs.supportedFrom(false))
     }
+
+    @Test fun `xmb screen id is stable`() = assertEquals("xmb", SCREEN_XMB)
 }

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.ghostrain
 
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -37,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+private const val XMB_WALLPAPER_CLASS = "org.ghostrain.XmbWallpaperService"
+
 @Composable
 internal fun MainScreen(
         prefsTick: Int,
@@ -44,8 +49,9 @@ internal fun MainScreen(
         snacks: SnackbarHostState,
         onOpen: (String) -> Unit
 ) {
+    val xmbSupported = rememberXmbWebGl2Supported()
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        SetupCard(resumed)
+        SetupCard(resumed = resumed, xmbSupported = xmbSupported)
         PreviewBridge(
                 animating = resumed,
                 snapshotVersion = prefsTick,
@@ -62,6 +68,13 @@ internal fun MainScreen(
                 subtitle = stringResource(R.string.nav_rain_subtitle),
                 onClick = { onOpen(SCREEN_RAIN) }
         )
+        if (xmbSupported) {
+            NavRow(
+                    title = stringResource(R.string.title_xmb),
+                    subtitle = stringResource(R.string.nav_xmb_subtitle),
+                    onClick = { onOpen(SCREEN_XMB) }
+            )
+        }
         BackupRow(snacks)
     }
 }
@@ -143,16 +156,24 @@ private fun NavRow(title: String, subtitle: String, onClick: () -> Unit) {
     )
 }
 
+/** Per-screen active state; API < 34 returns null for an unknown lock screen. */
+private data class WallpaperState(
+        val rainHome: Boolean?,
+        val rainLock: Boolean?,
+        val xmbHome: Boolean?,
+        val xmbLock: Boolean?
+)
+
 /**
- * Status card + wallpaper button. Three states, same `lastAppliedVersion` /
+ * Setup card with one row per engine. Three states, same `lastAppliedVersion` /
  * `updatePromptDismissed` semantics as the legacy banner:
- * - wallpaper not active -> setup instructions;
+ * - no Ghost Rain wallpaper active -> setup instructions;
  * - active + version changed (and not dismissed for this version) -> update
  *   prompt with a Later-dismiss;
- * - active + versions match -> no card (button still shown below).
+ * - active + versions match -> no global card (both engine rows still shown).
  */
 @Composable
-private fun SetupCard(resumed: Boolean) {
+private fun SetupCard(resumed: Boolean, xmbSupported: Boolean) {
     val context = LocalContext.current
     // The installed version cannot change while this process lives, and the
     // wallpaper state only changes when the activity resumes (the system
@@ -160,7 +181,19 @@ private fun SetupCard(resumed: Boolean) {
     // would put PackageManager/WallpaperManager IPC inside every pref write,
     // i.e. once per slider frame.
     val current = remember { currentVersionCode(context) }
-    val active = remember(resumed) { isOurWallpaperActive(context) }
+    val state = remember(resumed) {
+        val rain = ComponentName(context, MatrixWallpaperService::class.java)
+        val xmb = ComponentName(context.packageName, XMB_WALLPAPER_CLASS)
+        WallpaperState(
+                rainHome = isWallpaperActive(context, WallpaperManager.FLAG_SYSTEM, rain),
+                rainLock = isWallpaperActive(context, WallpaperManager.FLAG_LOCK, rain),
+                xmbHome = isWallpaperActive(context, WallpaperManager.FLAG_SYSTEM, xmb),
+                xmbLock = isWallpaperActive(context, WallpaperManager.FLAG_LOCK, xmb)
+        )
+    }
+    val rainActive = state.rainHome == true || state.rainLock == true
+    val xmbActive = state.xmbHome == true || state.xmbLock == true
+    val active = rainActive || xmbActive
     // First launch with the wallpaper already set (upgrade from a build that
     // predates this tracking, or set via the system picker): assume the running
     // build is current instead of nagging once for no reason.
@@ -187,21 +220,64 @@ private fun SetupCard(resumed: Boolean) {
                     }
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Button(
+        EngineRow(
+                title = stringResource(R.string.title_rain),
+                status = if (rainActive) stringResource(R.string.setup_rain_active) else null,
+                buttonLabel = stringResource(R.string.action_set_rain_wallpaper),
+                // Button only opens the picker; no silent apply is claimed.
                 onClick = {
-                    // Optimistically record the version being applied: the
-                    // system picker gives no completion signal, so a cancelled
-                    // picker behaves like tapping "Later" (prompt suppressed
-                    // until the next version bump).
-                    MatrixDataStore.putInt(AppPrefs.LAST_APPLIED_VERSION, currentVersionCode(context))
-                    setWallpaper(context)
-                },
-                modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.action_set_wallpaper))
+                    notePickerLaunch(context)
+                    setRainWallpaper(context)
+                }
+        )
+        if (xmbSupported) {
+            EngineRow(
+                    title = stringResource(R.string.title_xmb),
+                    status = if (xmbActive) stringResource(R.string.setup_xmb_active) else null,
+                    buttonLabel = stringResource(R.string.action_set_xmb_wallpaper),
+                    onClick = {
+                        notePickerLaunch(context)
+                        setXmbWallpaper(context)
+                    }
+            )
+        } else {
+            StatusCard(text = stringResource(R.string.xmb_unsupported))
+        }
+        if (state.rainLock == null || (xmbSupported && state.xmbLock == null)) {
+            StatusCard(text = stringResource(R.string.setup_screen_unknown))
         }
     }
+}
+
+/** One engine's status and picker button. */
+@Composable
+private fun EngineRow(
+        title: String,
+        status: String?,
+        buttonLabel: String,
+        onClick: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            if (status != null) {
+                Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+                Text(buttonLabel)
+            }
+        }
+    }
+}
+
+/** Record the version before the picker opens, for the update prompt. */
+private fun notePickerLaunch(context: Context) {
+    // Optimistically record the version being applied: the
+    // system picker gives no completion signal, so a cancelled
+    // picker behaves like tapping "Later" (prompt suppressed
+    // until the next version bump).
+    MatrixDataStore.putInt(AppPrefs.LAST_APPLIED_VERSION, currentVersionCode(context))
 }
 
 @Composable

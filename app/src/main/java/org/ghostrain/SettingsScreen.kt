@@ -32,10 +32,11 @@ import androidx.lifecycle.LifecycleEventObserver
 internal const val SCREEN_MAIN = "main"
 internal const val SCREEN_HUD = "hud"
 internal const val SCREEN_RAIN = "rain"
+internal const val SCREEN_XMB = "xmb"
 
 /**
  * Compose settings host: single config (no HOME/LOCK split), one screen at a
- * time — a main menu plus HUD / Rain detail screens.
+ * time — a main menu plus HUD / Rain / XMB detail screens.
  *
  * The main menu hosts the live [PreviewBridge]; HUD and Rain detail screens
  * each repeat the preview at the top so tweaks give instant feedback. The HUD
@@ -101,7 +102,7 @@ fun SettingsScreen() {
     val snacks = remember { SnackbarHostState() }
     // Legacy saves may still hold "display" (removed screen): fall back to main.
     val effectiveScreen = when (screen) {
-        SCREEN_HUD, SCREEN_RAIN -> screen
+        SCREEN_HUD, SCREEN_RAIN, SCREEN_XMB -> screen
         else -> SCREEN_MAIN
     }
 
@@ -115,6 +116,7 @@ fun SettingsScreen() {
                                     when (effectiveScreen) {
                                         SCREEN_HUD -> R.string.title_hud
                                         SCREEN_RAIN -> R.string.title_rain
+                                        SCREEN_XMB -> R.string.title_xmb
                                         else -> R.string.title_main
                                     }
                             ))
@@ -150,6 +152,9 @@ fun SettingsScreen() {
                             snacks = snacks
                     )
                 }
+                SCREEN_XMB -> DetailScreen {
+                    XmbSection(snapshotVersion = prefsTick)
+                }
                 else -> MainScreen(
                         prefsTick = prefsTick,
                         resumed = resumed,
@@ -172,4 +177,4 @@ private fun DetailScreen(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Main menu: status/setup, live preview, plus HUD/Rain entries. */
+/** Main menu: status/setup, live preview, plus HUD/Rain/XMB entries. */
