@@ -84,4 +84,12 @@ class XmbPrefsTest {
             assertTrue(XmbPrefs.PRESET_IDS.contains("%02d_night".format(m)))
         }
     }
+
+    @Test fun `clampParam rejects non-finite and clamps range`() {
+        val p = XmbPrefs.params.first()
+        assertEquals(p.default, XmbPrefs.clampParam(p, Float.NaN))
+        assertEquals(p.default, XmbPrefs.clampParam(p, Float.POSITIVE_INFINITY))
+        assertEquals(p.max, XmbPrefs.clampParam(p, p.max + 1f))
+        assertEquals(p.min, XmbPrefs.clampParam(p, p.min - 1f))
+    }
 }
