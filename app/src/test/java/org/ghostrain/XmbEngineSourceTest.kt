@@ -116,4 +116,26 @@ class XmbEngineSourceTest {
         assertTrue(cleanup.contains("virtualDisplay?.release()"))
         assertTrue(cleanup.contains("webViewPaused = false"))
     }
+
+    @Test fun `pref listener reacts to every xmb key`() {
+        val listener = section(src, "private val repoListener", "override fun onCreate(")
+        assertTrue(listener.contains("key == null"))
+        assertTrue(listener.contains("applyPrefs()"))
+        assertTrue(listener.contains("key.startsWith(\"xmb\")"))
+        assertTrue(listener.contains("applyParam("))
+    }
+
+    @Test fun `ready apply sends all params and dedicated calls`() {
+        val apply = bodyOf("private fun applyPrefs()")
+        assertTrue(apply.contains("window.setParams("))
+        assertTrue(apply.contains("window.setPreset("))
+        assertTrue(apply.contains("window.setSpeed("))
+        assertTrue(apply.contains("allParamValues()"))
+    }
+
+    @Test fun `single param apply is target qualified`() {
+        val apply = bodyOf("private fun applyParam(")
+        assertTrue(apply.contains("window.setParam("))
+        assertTrue(apply.contains("param.target.wire"))
+    }
 }
