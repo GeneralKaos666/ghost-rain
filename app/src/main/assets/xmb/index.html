@@ -87,17 +87,40 @@
         }
       };
 
-      const XMB_PRESETS = ['default', '08_night', '09_night', '12_day'];
       const XMB_FALLBACK_PRESET = '08_night';
+      const XMB_PRESET_VALUES = (window.BG_GRADIENT_PRESET_OPTIONS || [])
+        .map(function (opt) { return opt && opt.value; })
+        .filter(function (v) { return typeof v === 'string'; });
+
+      function xmbTarget(target) {
+        if (target === 'spline') return SPLINE_SETTINGS;
+        if (target === 'particle') return PARTICLE_SETTINGS;
+        return null;
+      }
+
+      window.setParam = function setParam(target, name, value) {
+        const settings = xmbTarget(target);
+        const numeric = Number(value);
+        if (!settings || !Number.isFinite(numeric)) return;
+        if (name === 'gradientPreset' || name === 'flowSpeed') return;
+        if (typeof settings[name] !== 'number') return;
+        settings[name] = numeric;
+      };
+
+      window.setParams = function setParams(values) {
+        if (!values || typeof values !== 'object') return;
+        ['spline', 'particle'].forEach(function (target) {
+          const group = values[target];
+          if (!group || typeof group !== 'object') return;
+          Object.keys(group).forEach(function (name) {
+            window.setParam(target, name, group[name]);
+          });
+        });
+      };
 
       window.setPreset = function setPreset(id) {
-        const preset = XMB_PRESETS.indexOf(id) >= 0 ? id : XMB_FALLBACK_PRESET;
+        const preset = XMB_PRESET_VALUES.indexOf(id) >= 0 ? id : XMB_FALLBACK_PRESET;
         SPLINE_SETTINGS.gradientPreset = preset;
-        if (preset === 'default') {
-          SPLINE_SETTINGS.colorR = 37;
-          SPLINE_SETTINGS.colorG = 89;
-          SPLINE_SETTINGS.colorB = 179;
-        }
       };
 
       window.setSpeed = function setSpeed(percent) {
