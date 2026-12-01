@@ -21,4 +21,10 @@ class XmbSupportSourceTest {
         assertTrue(timeout.contains("retryProbe()"))
         assertFalse(timeout.contains("settle(false)"))
     }
+
+    @Test fun `only an explicit boolean probe result settles support`() {
+        assertTrue(src.contains("\"false\" -> settle(false)"))
+        assertTrue(src.contains("\"true\" -> settle(true)"))
+        assertFalse(src.contains("settle(result == \"true\")"))
+    }
 }

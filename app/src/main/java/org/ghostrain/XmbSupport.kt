@@ -65,7 +65,11 @@ fun rememberXmbWebGl2Supported(): Boolean {
         val webView = webViewHolder[0] ?: return
         try {
             webView.evaluateJavascript(PROBE_SCRIPT) { result ->
-                settle(result == "true")
+                when (result) {
+                    "true" -> settle(true)
+                    "false" -> settle(false)
+                    else -> Unit
+                }
             }
         } catch (e: Exception) {
             settle(false)
@@ -112,7 +116,11 @@ fun rememberXmbWebGl2Supported(): Boolean {
                             override fun onPageFinished(view: WebView, url: String) {
                                 try {
                                     view.evaluateJavascript(PROBE_SCRIPT) { result ->
-                                        settle(result == "true")
+                                        when (result) {
+                                            "true" -> settle(true)
+                                            "false" -> settle(false)
+                                            else -> Unit
+                                        }
                                     }
                                 } catch (e: Exception) {
                                     settle(false)
