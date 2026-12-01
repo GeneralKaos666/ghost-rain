@@ -264,9 +264,11 @@ fun writeParam(param: XmbParam, value: Float) =
 
 fun allParamValues(): Map<XmbParam, Float> = params.associateWith { readParam(it) }
 
-fun resetAll() = MatrixDataStore.putAll(
-        params.associate { prefKey(it) to it.default }
-)
+fun resetAll() {
+    val defaults = LinkedHashMap<String, Any>()
+    for (param in params) defaults[prefKey(param)] = param.default
+    MatrixDataStore.putAll(defaults)
+}
 ```
 
 Replace `PRESET_IDS` with:
