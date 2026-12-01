@@ -121,6 +121,9 @@
     <string name="xmb_group_night">Night</string>
     <string name="xmb_preset_day">%1$s (Day)</string>
     <string name="xmb_preset_night">%1$s (Night)</string>
+    <string name="xmb_preview_heading">Preview</string>
+    <string name="xmb_preview_show">Show preview</string>
+    <string name="xmb_preview_hide">Hide preview</string>
     <string name="xmb_advanced_toggle">Advanced</string>
     <string name="xmb_advanced_hide">Hide advanced</string>
     <string name="xmb_advanced_wave_model">Wave model</string>

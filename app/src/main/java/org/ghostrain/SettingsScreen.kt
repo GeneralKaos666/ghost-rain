@@ -153,7 +153,7 @@ fun SettingsScreen() {
                     )
                 }
                 SCREEN_XMB -> DetailScreen {
-                    XmbSection(snapshotVersion = prefsTick)
+                    XmbSection(animating = resumed, snapshotVersion = prefsTick)
                 }
                 else -> MainScreen(
                         prefsTick = prefsTick,
