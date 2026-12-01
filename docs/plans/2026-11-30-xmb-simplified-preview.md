@@ -296,11 +296,14 @@ git verify-commit HEAD
 
 **Files:**
 - Modify: `app/src/main/java/org/ghostrain/XmbScreen.kt`
+- Modify: `app/src/main/java/org/ghostrain/XmbPrefs.kt`
 - Modify: `app/src/main/res/values/strings.xml`
 
 **Interfaces:**
-- Consumes: `XmbColor` (`XmbHsv`, `rgbToHsv`, `hsvToRgb`), `XmbPrefs.writeParam`, `XmbFloatSlider`.
-- Produces: private `XmbTintPicker(red, green, blue, onColor)`.
+- Consumes: `XmbColor` (`XmbHsv`, `rgbToHsv`, `hsvToRgb`), `XmbPrefs.writeColor`, `XmbFloatSlider`.
+- Produces:
+  - `XmbPrefs.writeColor(red: Int, green: Int, blue: Int)` — one batched `putAll`.
+  - private `XmbTintPicker(red, green, blue, onColor)`.
 
 - [ ] **Step 1: Add strings**
 
@@ -311,7 +314,25 @@ git verify-commit HEAD
 <string name="xmb_tint_pad">Hue and brightness</string>
 ```
 
-- [ ] **Step 2: Replace the tint loop in `XmbSection`**
+- [ ] **Step 2: Add batched color writer to `XmbPrefs`**
+
+```kotlin
+fun writeColor(red: Int, green: Int, blue: Int) {
+    val r = params.first { it.key == "colorR" }
+    val g = params.first { it.key == "colorG" }
+    val b = params.first { it.key == "colorB" }
+    MatrixDataStore.putAll(linkedMapOf(
+            prefKey(r) to clampParam(r, red.toFloat()),
+            prefKey(g) to clampParam(g, green.toFloat()),
+            prefKey(b) to clampParam(b, blue.toFloat())
+    ))
+}
+```
+
+This produces one pref notification, so the pad does not flicker through
+partial colors.
+
+- [ ] **Step 3: Replace the tint loop in `XmbSection`**
 
 ```kotlin
 if (preset == XmbPrefs.ORIGINAL_PRESET) {
@@ -322,16 +343,12 @@ if (preset == XmbPrefs.ORIGINAL_PRESET) {
             red = red.toInt(),
             green = green.toInt(),
             blue = blue.toInt(),
-            onColor = { r, g, b ->
-                XmbPrefs.writeParam(XmbPrefs.params.first { it.key == "colorR" }, r.toFloat())
-                XmbPrefs.writeParam(XmbPrefs.params.first { it.key == "colorG" }, g.toFloat())
-                XmbPrefs.writeParam(XmbPrefs.params.first { it.key == "colorB" }, b.toFloat())
-            }
+            onColor = { r, g, b -> XmbPrefs.writeColor(r, g, b) }
     )
 }
 ```
 
-- [ ] **Step 3: Implement `XmbTintPicker`**
+- [ ] **Step 4: Implement `XmbTintPicker`**
 
 State:
 
@@ -363,16 +380,16 @@ Layout:
   - Semantics: `contentDescription = stringResource(R.string.xmb_tint_pad)`.
 - Saturation: `XmbFloatSlider(label = xmb_tint_saturation, value = hsv.saturation, min = 0f, max = 1f, step = 0.01f, decimals = 2, onValue = { emit(hsv.copy(saturation = it)) })`.
 
-- [ ] **Step 4: Compile and run tests**
+- [ ] **Step 5: Compile and run tests**
 
 Run: `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin --console=plain`
 
 Expected: PASS / BUILD SUCCESSFUL.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add app/src/main/java/org/ghostrain/XmbScreen.kt app/src/main/res/values/strings.xml
+git add app/src/main/java/org/ghostrain/XmbScreen.kt app/src/main/java/org/ghostrain/XmbPrefs.kt app/src/main/res/values/strings.xml
 git commit -S -m "feat: add combined HSV tint pad"
 git verify-commit HEAD
 ```
