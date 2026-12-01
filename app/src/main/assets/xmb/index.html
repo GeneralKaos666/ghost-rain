@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlayStation 3 XMB Recreation</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="wave-canvas"></canvas>
+
+  <script src="background-gradients-night.js"></script>
+  <script src="background-gradients-day.js"></script>
+  <script src="spline-settings.js"></script>
+  <script src="particles-settings.js"></script>
+  <script src="settings-panels.js"></script>
+  <script src="spline-reverse.js"></script>
+  <script src="spline.js"></script>
+  <script src="particles.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById('wave-canvas');
+      const gl = canvas.getContext('webgl2', {
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance',
+      });
+
+      window.xmbWebGL2 = !!gl;
+
+      if (!gl) {
+        document.body.textContent = 'WebGL 2 required';
+        return;
+      }
+
+      gl.getExtension('OES_texture_float_linear');
+      gl.getExtension('EXT_color_buffer_float');
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        canvas.style.width = window.innerWidth + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      const splineLayer = window.createSplineLayer(gl, canvas);
+      const particlesLayer = window.createParticlesLayer(gl, canvas);
+
+      let prevFrameMs = performance.now();
+      let splineTimeSec = 0;
+      let particlesTimeSec = Math.random() * 1000;
+      let rafId = 0;
+      let paused = false;
+
+      function frame(nowMs) {
+        const dtSec = Math.max(0, (nowMs - prevFrameMs) / 1000);
+        prevFrameMs = nowMs;
+
+        splineTimeSec += dtSec;
+        particlesTimeSec += dtSec;
+
+        splineLayer.render(splineTimeSec);
+        particlesLayer.render(particlesTimeSec);
+        rafId = requestAnimationFrame(frame);
+      }
+
+      // Bridge called from the Android wallpaper engine. Spline settings are
+      // read by the renderer every frame, so these assignments apply live.
+      window.xmbReady = true;
+
+      window.setPaused = function setPaused(value) {
+        const shouldPause = !!value;
+        if (shouldPause === paused) return;
+        paused = shouldPause;
+
+        if (paused) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        } else {
+          prevFrameMs = performance.now();
+          rafId = requestAnimationFrame(frame);
+        }
+      };
+
+      const XMB_PRESETS = ['default', '08_night', '09_night', '12_day'];
+      const XMB_FALLBACK_PRESET = '08_night';
+
+      window.setPreset = function setPreset(id) {
+        const preset = XMB_PRESETS.indexOf(id) >= 0 ? id : XMB_FALLBACK_PRESET;
+        SPLINE_SETTINGS.gradientPreset = preset;
+        if (preset === 'default') {
+          SPLINE_SETTINGS.colorR = 37;
+          SPLINE_SETTINGS.colorG = 89;
+          SPLINE_SETTINGS.colorB = 179;
+        }
+      };
+
+      window.setSpeed = function setSpeed(percent) {
+        const value = Number(percent);
+        const clamped = Math.max(25, Math.min(200, value === value ? value : 100));
+        const multiplier = clamped / 100;
+        SPLINE_SETTINGS.flowSpeed = multiplier * 0.18;
+        PARTICLE_SETTINGS.flowSpeed = multiplier * 0.18;
+      };
+
+      rafId = requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
