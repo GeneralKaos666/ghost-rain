@@ -4,6 +4,7 @@ package org.ghostrain
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class XmbPrefsTest {
@@ -14,7 +15,12 @@ class XmbPrefsTest {
         assertEquals(XmbPrefs.DEFAULT_PRESET, XmbPrefs.preset("bogus"))
 
     @Test fun `preset ids are whitelisted`() =
-        assertEquals(listOf("default", "08_night", "09_night", "12_day"), XmbPrefs.PRESET_IDS)
+        assertEquals(
+            listOf("default") +
+                (1..12).map { "%02d_day".format(it) } +
+                (1..12).map { "%02d_night".format(it) },
+            XmbPrefs.PRESET_IDS
+        )
 
     @Test fun `gradient preset mapping is exact`() {
         for (id in XmbPrefs.PRESET_IDS) assertEquals(id, XmbPrefs.gradientPreset(id))
@@ -46,4 +52,36 @@ class XmbPrefsTest {
     }
 
     @Test fun `xmb screen id is stable`() = assertEquals("xmb", SCREEN_XMB)
+
+    @Test fun `registry keys are unique per target`() {
+        val ids = XmbPrefs.params.map { "${it.target.name}.${it.key}" }
+        assertEquals(ids.size, ids.toSet().size)
+    }
+
+    @Test fun `registry defaults stay inside ranges`() {
+        for (p in XmbPrefs.params) {
+            assertTrue("${p.key} default < min", p.default >= p.min)
+            assertTrue("${p.key} default > max", p.default <= p.max)
+            assertTrue("${p.key} step <= 0", p.step > 0f)
+            assertTrue("${p.key} decimals < 0", p.decimals >= 0)
+        }
+    }
+
+    @Test fun `spline and particle opacity coexist`() {
+        val spline = XmbPrefs.params.first { it.target == XmbTarget.SPLINE && it.key == "opacity" }
+        val particle = XmbPrefs.params.first { it.target == XmbTarget.PARTICLE && it.key == "opacity" }
+        assertEquals("xmb.spline.opacity", XmbPrefs.prefKey(spline))
+        assertEquals("xmb.particle.opacity", XmbPrefs.prefKey(particle))
+        assertEquals(spline, XmbPrefs.paramForPrefKey("xmb.spline.opacity"))
+        assertEquals(particle, XmbPrefs.paramForPrefKey("xmb.particle.opacity"))
+    }
+
+    @Test fun `preset list has every month day and night`() {
+        assertEquals(25, XmbPrefs.PRESET_IDS.size)
+        assertEquals("default", XmbPrefs.PRESET_IDS.first())
+        for (m in 1..12) {
+            assertTrue(XmbPrefs.PRESET_IDS.contains("%02d_day".format(m)))
+            assertTrue(XmbPrefs.PRESET_IDS.contains("%02d_night".format(m)))
+        }
+    }
 }
