@@ -205,19 +205,22 @@ controls display only. `seed`-style keys use `decimals = 0`.
 `app/src/main/assets/xmb/index.html` adds:
 
 ```js
-window.setParam = function setParam(name, value) { ... }
+window.setParam = function setParam(target, name, value) { ... }
 window.setParams = function setParams(values) { ... }
 ```
 
 Behavior:
 
+- `target` must be `spline` or `particle`; anything else is ignored.
 - `setParam` accepts finite numbers only.
 - It ignores `gradientPreset` and `flowSpeed`; those have dedicated calls.
 - It assigns to `SPLINE_SETTINGS[name]` or `PARTICLE_SETTINGS[name]` only
   when that key already exists and is numeric. The settings objects are the
   whitelist; no separate duplicated key list.
-- `setParams` parses an object and calls `setParam` per entry. Malformed input
-  is ignored.
+- `setParams` parses `{spline: {...}, particle: {...}}` and calls
+  `setParam(target, name, value)` per entry. Malformed input is ignored.
+- Target qualification is required because `opacity` exists in both settings
+  objects.
 - `setPreset` accepts every value in `window.BG_GRADIENT_PRESET_OPTIONS`,
   falls back to `08_night`, and resets tint to `37/89/179` for `default`.
 - `setSpeed` is unchanged.
@@ -227,12 +230,13 @@ Behavior:
 `XmbWallpaperService` changes:
 
 - `refreshPrefs()` reads preset, speed, and all param values.
-- Page-ready applies all params through `window.setParams({...})`, then
+- Page-ready applies all params through
+  `window.setParams({spline:{...}, particle:{...}})`, then
   `window.setPreset(...)` and `window.setSpeed(...)`.
 - A single pref write applies only the changed key:
   - preset key -> `window.setPreset(...)`
   - speed key -> `window.setSpeed(...)`
-  - registry key -> `window.setParam("<raw key>", value)`
+  - registry key -> `window.setParam("<target>", "<raw key>", value)`
   - `null` (batch/reset) -> apply all params, preset, and speed
   - `xmbSupported` -> ignored by the apply path
 - Listener reacts to `null` or any key starting with `xmb`.
