@@ -153,6 +153,23 @@ object XmbPrefs {
     fun writeParam(param: XmbParam, value: Float) =
             MatrixDataStore.putFloat(prefKey(param), clampParam(param, value))
 
+    /**
+     * Tint write of all three channels as one batched prefs transaction, so the
+     * live tint pad never renders a partial color between channel writes.
+     */
+    fun writeColor(red: Int, green: Int, blue: Int) {
+        val r = params.first { it.key == "colorR" }
+        val g = params.first { it.key == "colorG" }
+        val b = params.first { it.key == "colorB" }
+        MatrixDataStore.putAll(
+                linkedMapOf(
+                        prefKey(r) to clampParam(r, red.toFloat()),
+                        prefKey(g) to clampParam(g, green.toFloat()),
+                        prefKey(b) to clampParam(b, blue.toFloat())
+                )
+        )
+    }
+
     fun allParamValues(): Map<XmbParam, Float> = params.associateWith { readParam(it) }
 
     /** Every value reset restores: preset, speed, and each registry param. */

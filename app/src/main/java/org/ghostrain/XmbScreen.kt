@@ -81,9 +81,15 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
             PresetPicker(preset)
             Spacer(modifier = Modifier.height(8.dp))
             if (preset == XmbPrefs.ORIGINAL_PRESET) {
-                for (param in XmbPrefs.curatedParams.filter { it.group == XmbGroup.TINT }) {
-                    XmbParamRow(param, snapshotVersion)
-                }
+                val red = XmbPrefs.readParam(XmbPrefs.params.first { it.key == "colorR" })
+                val green = XmbPrefs.readParam(XmbPrefs.params.first { it.key == "colorG" })
+                val blue = XmbPrefs.readParam(XmbPrefs.params.first { it.key == "colorB" })
+                XmbTintPicker(
+                        red = red.toInt(),
+                        green = green.toInt(),
+                        blue = blue.toInt(),
+                        onColor = { r, g, b -> XmbPrefs.writeColor(r, g, b) }
+                )
             }
             HudSlider(
                     label = stringResource(R.string.xmb_speed),

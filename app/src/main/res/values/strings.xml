@@ -133,6 +133,10 @@
     <string name="xmb_reset_description">Reset XMB settings</string>
     <string name="xmb_reset_dialog_title">Reset XMB settings?</string>
     <string name="xmb_reset_dialog_text">Restores every XMB control to its default value.</string>
+    <string name="xmb_tint_heading">Tint</string>
+    <string name="xmb_tint_saturation">Saturation</string>
+    <string name="xmb_tint_swatch">Tint color</string>
+    <string name="xmb_tint_pad">Hue and brightness</string>
     <string name="xmb_param_color_r">Tint red</string>
     <string name="xmb_param_color_g">Tint green</string>
     <string name="xmb_param_color_b">Tint blue</string>
