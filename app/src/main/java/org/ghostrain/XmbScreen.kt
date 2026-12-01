@@ -37,7 +37,6 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
     val preset = remember(snapshotVersion) { XmbPrefs.readPreset() }
     val speed = remember(snapshotVersion) { XmbPrefs.readSpeed() }
     var previewOpen by remember { mutableStateOf(false) }
-    var advancedOpen by remember { mutableStateOf(false) }
     var showReset by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -106,35 +105,6 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
             Text(stringResource(R.string.xmb_group_particles))
             for (param in XmbPrefs.curatedParams.filter { it.group == XmbGroup.PARTICLES }) {
                 XmbParamRow(param, snapshotVersion)
-            }
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-                    onClick = { advancedOpen = !advancedOpen },
-                    modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                        stringResource(
-                                if (advancedOpen) R.string.xmb_advanced_hide
-                                else R.string.xmb_advanced_toggle
-                        )
-                )
-            }
-            if (advancedOpen) {
-                val groups = listOf(
-                        R.string.xmb_advanced_wave_model to XmbAdvancedGroup.WAVE_MODEL,
-                        R.string.xmb_advanced_reverse_pipeline to
-                                XmbAdvancedGroup.REVERSE_PIPELINE,
-                        R.string.xmb_advanced_distortion_ffd to XmbAdvancedGroup.DISTORTION_FFD,
-                        R.string.xmb_advanced_particle_extras to XmbAdvancedGroup.PARTICLE_EXTRAS
-                )
-                for ((titleRes, group) in groups) {
-                    Text(stringResource(titleRes))
-                    for (param in XmbPrefs.advancedParams.filter {
-                        it.advancedGroup == group
-                    }) {
-                        XmbParamRow(param, snapshotVersion)
-                    }
-                }
             }
         }
     }

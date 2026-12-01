@@ -124,12 +124,6 @@
     <string name="xmb_preview_heading">Preview</string>
     <string name="xmb_preview_show">Show preview</string>
     <string name="xmb_preview_hide">Hide preview</string>
-    <string name="xmb_advanced_toggle">Advanced</string>
-    <string name="xmb_advanced_hide">Hide advanced</string>
-    <string name="xmb_advanced_wave_model">Wave model</string>
-    <string name="xmb_advanced_reverse_pipeline">Reverse pipeline</string>
-    <string name="xmb_advanced_distortion_ffd">Distortion / FFD</string>
-    <string name="xmb_advanced_particle_extras">Particle extras</string>
     <string name="xmb_reset_description">Reset XMB settings</string>
     <string name="xmb_reset_dialog_title">Reset XMB settings?</string>
     <string name="xmb_reset_dialog_text">Restores every XMB control to its default value.</string>

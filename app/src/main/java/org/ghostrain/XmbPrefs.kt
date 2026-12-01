@@ -138,7 +138,6 @@ object XmbPrefs {
     )
 
     val curatedParams: List<XmbParam> = params.filter { it.group != XmbGroup.ADVANCED }
-    val advancedParams: List<XmbParam> = params.filter { it.group == XmbGroup.ADVANCED }
 
     fun prefKey(param: XmbParam): String = "xmb.${param.target.wire}.${param.key}"
 
