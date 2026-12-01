@@ -1,0 +1,5 @@
+XMB wallpaper: a second engine with presets, speed, curve and tint controls, plus a live preview. Pick either wallpaper engine from the main menu.
+Tint pad picks hue and brightness; presets keep your custom tint.
+Settings use a real navigation stack, so back and predictive back work across screens.
+Layout is centered on tablets and foldables instead of stretching edge to edge.
+TalkBack reads slider names and skips decorative arrows; picker colours follow your theme.
