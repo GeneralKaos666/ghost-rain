@@ -30,11 +30,10 @@ object XmbPrefs {
     fun preset(id: String?): String = PRESET_IDS.firstOrNull { it == id } ?: DEFAULT_PRESET
 
     /**
-     * Preset usable by the gradient-backed renderer: the day preset keeps its
-     * gradient, every other preset uses the `default` gradient.
+     * Preset usable by the gradient-backed renderer: every whitelisted preset
+     * maps to its own upstream gradient. Only `default` is the RGB fallback.
      */
-    fun gradientPreset(id: String): String =
-            if (preset(id) == "12_day") "12_day" else "default"
+    fun gradientPreset(id: String): String = preset(id)
 
     /** RGB tint for the `default` preset; the other presets are image-backed. */
     fun presetRgb(id: String): Triple<Int, Int, Int>? =

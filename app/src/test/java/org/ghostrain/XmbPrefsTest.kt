@@ -15,8 +15,11 @@ class XmbPrefsTest {
         assertEquals(listOf("default", "08_night", "09_night", "12_day"), XmbPrefs.PRESET_IDS)
 
     @Test fun `gradient preset mapping is exact`() {
+        for (id in XmbPrefs.PRESET_IDS) assertEquals(id, XmbPrefs.gradientPreset(id))
         assertEquals("12_day", XmbPrefs.gradientPreset("12_day"))
         assertEquals("default", XmbPrefs.gradientPreset("default"))
+        assertEquals("08_night", XmbPrefs.gradientPreset("08_night"))
+        assertEquals("09_night", XmbPrefs.gradientPreset("09_night"))
     }
 
     @Test fun `rgb only applies to default preset`() {
