@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,10 +34,16 @@ internal fun XmbSection(snapshotVersion: Int) {
     val supported = remember(snapshotVersion) { XmbPrefs.readSupported() }
     val preset = remember(snapshotVersion) { XmbPrefs.readPreset() }
     val speed = remember(snapshotVersion) { XmbPrefs.readSpeed() }
+    var advancedOpen by remember { mutableStateOf(false) }
+    var showReset by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
-            DetailHeader(title = stringResource(R.string.title_xmb))
+            DetailHeader(
+                    title = stringResource(R.string.title_xmb),
+                    resetDescription = stringResource(R.string.xmb_reset_description),
+                    onReset = { showReset = true }
+            )
             if (!supported) {
                 Text(stringResource(R.string.xmb_unsupported))
             }
@@ -63,7 +71,57 @@ internal fun XmbSection(snapshotVersion: Int) {
             for (param in XmbPrefs.curatedParams.filter { it.group == XmbGroup.PARTICLES }) {
                 XmbParamRow(param, snapshotVersion)
             }
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                    onClick = { advancedOpen = !advancedOpen },
+                    modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                        stringResource(
+                                if (advancedOpen) R.string.xmb_advanced_hide
+                                else R.string.xmb_advanced_toggle
+                        )
+                )
+            }
+            if (advancedOpen) {
+                val groups = listOf(
+                        R.string.xmb_advanced_wave_model to XmbAdvancedGroup.WAVE_MODEL,
+                        R.string.xmb_advanced_reverse_pipeline to
+                                XmbAdvancedGroup.REVERSE_PIPELINE,
+                        R.string.xmb_advanced_distortion_ffd to XmbAdvancedGroup.DISTORTION_FFD,
+                        R.string.xmb_advanced_particle_extras to XmbAdvancedGroup.PARTICLE_EXTRAS
+                )
+                for ((titleRes, group) in groups) {
+                    Text(stringResource(titleRes))
+                    for (param in XmbPrefs.advancedParams.filter {
+                        it.advancedGroup == group
+                    }) {
+                        XmbParamRow(param, snapshotVersion)
+                    }
+                }
+            }
         }
+    }
+
+    if (showReset) {
+        AlertDialog(
+                onDismissRequest = { showReset = false },
+                title = { Text(stringResource(R.string.xmb_reset_dialog_title)) },
+                text = { Text(stringResource(R.string.xmb_reset_dialog_text)) },
+                confirmButton = {
+                    TextButton(
+                            onClick = {
+                                XmbPrefs.resetAll()
+                                showReset = false
+                            }
+                    ) { Text(stringResource(R.string.action_reset)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showReset = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+        )
     }
 }
 
