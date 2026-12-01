@@ -23,6 +23,22 @@
     <string name="setup_update_prompt">Updated to version %1$d - apply the new build:\nTap  &gt; SET GHOST RAIN WALLPAPER  below, then choose BOTH.</string>
     <string name="action_set_wallpaper">SET GHOST RAIN WALLPAPER</string>
 
+    <string name="wp_xmb_desc">XMB wave wallpaper (WebGL2)</string>
+    <string name="title_xmb">XMB wave</string>
+    <string name="nav_xmb_subtitle">Presets, speed, WebGL2</string>
+    <string name="xmb_preset_heading">Preset:</string>
+    <string name="xmb_preset_original">Original</string>
+    <string name="xmb_preset_ocean_night">Ocean night</string>
+    <string name="xmb_preset_violet_night">Violet night</string>
+    <string name="xmb_preset_sunset_day">Sunset day</string>
+    <string name="xmb_speed">Wave speed</string>
+    <string name="xmb_unsupported">WebGL2 is unavailable. The XMB wallpaper is not offered on this device.</string>
+    <string name="action_set_rain_wallpaper">SET GHOST RAIN WALLPAPER</string>
+    <string name="action_set_xmb_wallpaper">SET XMB WALLPAPER</string>
+    <string name="setup_rain_active">Ghost Rain is active. Open the system picker and choose Home or Lock screen.</string>
+    <string name="setup_xmb_active">XMB wave is active. Open the system picker and choose Home or Lock screen.</string>
+    <string name="setup_screen_unknown">Lock screen state is unknown on this Android version. Check Home or Lock screen in the system picker.</string>
+
     <string name="hud_layouts_hint">New = fresh config; Save as… = store it as a named layout.</string>
     <string name="hud_show_overlay">Show HUD overlay</string>
     <string name="hud_title_label">Title text:</string>
