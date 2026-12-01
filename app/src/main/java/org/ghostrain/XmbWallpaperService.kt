@@ -28,6 +28,7 @@ class XmbWallpaperService : WallpaperService() {
         private var speed = XmbPrefs.DEFAULT_SPEED
         private var visible = false
         private var jsReady = false
+        private var webViewPaused = false
         private var listenerRegistered = false
 
         private var virtualDisplay: VirtualDisplay? = null
@@ -140,6 +141,10 @@ class XmbWallpaperService : WallpaperService() {
                         applyPrefs()
                         if (!visible) {
                             view.evaluateJavascript("window.setPaused(true)", null)
+                            if (!webViewPaused) {
+                                view.onPause()
+                                webViewPaused = true
+                            }
                         }
                     }
                     handler.postDelayed(readyTimeout, 5_000L)
@@ -170,11 +175,17 @@ class XmbWallpaperService : WallpaperService() {
             this.visible = visible
             val webView = this.webView ?: return
             if (visible) {
-                webView.onResume()
+                if (webViewPaused) {
+                    webView.onResume()
+                    webViewPaused = false
+                }
                 if (jsReady) webView.evaluateJavascript("window.setPaused(false)", null)
             } else {
                 if (jsReady) webView.evaluateJavascript("window.setPaused(true)", null)
-                webView.onPause()
+                if (!webViewPaused) {
+                    webView.onPause()
+                    webViewPaused = true
+                }
             }
         }
 
@@ -204,6 +215,7 @@ class XmbWallpaperService : WallpaperService() {
                 listenerRegistered = false
             }
             jsReady = false
+            webViewPaused = false
             try {
                 presentation?.dismiss()
             } catch (_: Exception) {
