@@ -37,6 +37,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    // Lint runs on its own JVM: pin JDK 21 so builds work when Gradle itself
+    // runs on an older JDK (CodeQL autobuild uses JDK 17). AGP 9.5 otherwise
+    // aborts with "Lint requires the JVM ... at least target compatibility".
+    lint {
+        toolchain {
+            languageVersion.set(JavaLanguageVersion.of(21))
+        }
+    }
+
     // Settings UI is fully Compose; the AndroidX flag is on project-wide.
     buildFeatures {
         compose = true
