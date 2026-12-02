@@ -9,7 +9,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
-import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.StatFs
@@ -166,7 +165,6 @@ internal class StatsSource(private val context: Context) {
 
     /** Material You palette for the opt-in dynamic HUD, or keeps the last good values. */
     private fun refreshDynamicColors() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         try {
             dynText = context.getColor(android.R.color.system_accent1_200)
             val base = context.getColor(android.R.color.system_neutral1_900)
@@ -204,17 +202,14 @@ internal class StatsSource(private val context: Context) {
                 else -> return none
             }
             if (transport != "Wi-Fi") return NetDetail(transport, null, -1)
-            @Suppress("DEPRECATION")
-            val info = try {
-                (context.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
-                        ?.connectionInfo
-            } catch (_: Exception) { null }
-            val ssid = HudLines.cleanSsid(info?.ssid) ?: return NetDetail(transport, null, -1)
-            // Two-arg overload is deprecated but the only spelling that works
-            // back to minSdk 26 with an explicit level count.
-            @Suppress("DEPRECATION")
+            val wifi = try {
+                context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            } catch (_: Exception) { null } ?: return NetDetail(transport, null, -1)
+            @Suppress("DEPRECATION") // connectionInfo has no non-deprecated replacement.
+            val info = wifi.connectionInfo ?: return NetDetail(transport, null, -1)
+            val ssid = HudLines.cleanSsid(info.ssid) ?: return NetDetail(transport, null, -1)
             val level = try {
-                WifiManager.calculateSignalLevel(info!!.rssi, 5).coerceIn(0, 4)
+                wifi.calculateSignalLevel(info.rssi).coerceIn(0, 4)
             } catch (_: Exception) { -1 }
             return NetDetail(transport, ssid, level)
         } catch (_: Exception) {
@@ -278,8 +273,8 @@ internal class StatsSource(private val context: Context) {
     }
 
     /** Fallback IP detection: enumerate interfaces directly, then try WifiManager. */
-    // connectionInfo/ipAddress are deprecated but remain the only fallback
-    // path that works back to minSdk 26.
+    // connectionInfo/ipAddress are deprecated but remain the direct fallback
+    // when interface enumeration yields nothing usable.
     @Suppress("DEPRECATION")
     private fun fallbackIp(): String? {
         var wifi: String? = null

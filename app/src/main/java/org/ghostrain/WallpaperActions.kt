@@ -66,13 +66,10 @@ internal fun isWallpaperActive(context: Context, which: Int, component: Componen
 internal fun isOurWallpaperActive(context: Context): Boolean =
     isWallpaperActive(context, WallpaperManager.FLAG_SYSTEM, rainComponent(context)) == true
 
-/** Installed versionCode; works on API 26-27 without the longVersionCode field. */
-@Suppress("DEPRECATION") // versionCode branch is the pre-28 path by design.
+/** Installed versionCode. */
 internal fun currentVersionCode(context: Context): Int {
     return try {
-        val pi = context.packageManager.getPackageInfo(context.packageName, 0)
-        if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode.toInt()
-        else pi.versionCode
+        context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
     } catch (_: PackageManager.NameNotFoundException) {
         0
     } catch (_: Exception) {
