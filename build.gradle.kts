@@ -10,7 +10,7 @@ buildscript {
     configurations.classpath {
         resolutionStrategy {
             force(
-                    "com.google.guava:guava:33.7.2-jre",
+                    "com.google.guava:guava:33.8.0-jre",
                     "org.bouncycastle:bcprov-jdk18on:1.87",
                     "org.bouncycastle:bcpkix-jdk18on:1.85",
                     "org.bitbucket.b_c:jose4j:0.9.6",
