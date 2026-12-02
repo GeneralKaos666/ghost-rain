@@ -49,8 +49,7 @@ android {
 
 dependencies {
     // JVM unit tests: pure prefs/geometry logic, no Android framework.
-    testImplementation(libs.junit)
-    // Compose settings host (versions managed by the BOM).
+    testImplementation(libs.junit)    // Compose settings host (versions managed by the BOM).
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
@@ -66,6 +65,21 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     // Compose previews only; never bundled in release.
     debugImplementation(libs.compose.ui.tooling)
+}
+
+// Lint's tool classpath (androidLintTool) resolves its own AGP transitive set,
+// which bypasses the root buildscript forces. Pin the patched releases so the
+// submitted dependency graph matches the fixed versions (build-time only).
+configurations.matching { it.name == "androidLintTool" }.configureEach {
+    resolutionStrategy {
+        force(
+                "com.google.guava:guava:33.7.2-jre",
+                "org.bouncycastle:bcprov-jdk18on:1.85",
+                "org.bouncycastle:bcpkix-jdk18on:1.85",
+                "org.apache.commons:commons-lang3:3.18.0",
+                "org.apache.httpcomponents:httpclient:4.5.14"
+        )
+    }
 }
 
 // Built-in Kotlin (AGP 9+) defaults jvmTarget from compileOptions.targetCompatibility;
