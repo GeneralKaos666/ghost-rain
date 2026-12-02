@@ -1,0 +1,1 @@
+Wallpaper color: the rain hue now feeds the system Material You palette, so your theme follows the color you pick. The app now requires Android 12 or newer, so Android 8-11 is no longer supported. Updates target Android 16 for Play compliance and build with Java 21. No other behavior changes.

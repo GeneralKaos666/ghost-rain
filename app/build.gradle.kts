@@ -18,8 +18,8 @@ android {
         applicationId = "org.ghostrain"
         minSdk = 31
         targetSdk = 36
-        versionCode = 27
-        versionName = "4.5.0"
+        versionCode = 28
+        versionName = "5.0.0"
     }
 
     buildTypes {
