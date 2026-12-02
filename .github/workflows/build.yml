@@ -101,22 +101,33 @@ jobs:
           [ -n "$expected" ] && [ "$expected" = "$actual" ] \
             || { echo "APK certificate does not match the release keystore"; exit 1; }
 
-      - name: Create GitHub Release
+      - name: Create or attach GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           code=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)
-          notes_file="$RUNNER_TEMP/release-notes.md"
-          {
-            cat "fastlane/metadata/android/en-US/changelogs/${code}.txt"
-            previous=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
-            if [ -n "$previous" ]; then
-              printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' \
-                "$GITHUB_REPOSITORY" "$previous" "${{ inputs.tag }}"
+          tag="${{ inputs.tag }}"
+          apk=app/build/outputs/apk/release/app-release.apk
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx app-release.apk; then
+              echo "release $tag already has app-release.apk; leaving the release untouched"
+            else
+              echo "release $tag exists without an APK; attaching app-release.apk"
+              gh release upload "$tag" "$apk"
             fi
-          } > "$notes_file"
-          gh release create "${{ inputs.tag }}" \
-            --title "${{ inputs.tag }}" \
-            --notes-file "$notes_file" \
-            ${{ inputs.prerelease && '--prerelease' || '' }} \
-            app/build/outputs/apk/release/app-release.apk
+          else
+            notes_file="$RUNNER_TEMP/release-notes.md"
+            {
+              cat "fastlane/metadata/android/en-US/changelogs/${code}.txt"
+              previous=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+              if [ -n "$previous" ]; then
+                printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' \
+                  "$GITHUB_REPOSITORY" "$previous" "$tag"
+              fi
+            } > "$notes_file"
+            gh release create "$tag" \
+              --title "$tag" \
+              --notes-file "$notes_file" \
+              ${{ inputs.prerelease && '--prerelease' || '' }} \
+              "$apk"
+          fi
