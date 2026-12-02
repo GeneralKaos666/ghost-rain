@@ -1,0 +1,1 @@
+Updated to the latest Compose, Material 3, Kotlin and Android build tools, so the settings screens use the newest components and render more smoothly. Build-time security fixes. No changes to how the wallpaper works.
