@@ -1,0 +1,16 @@
+version: 2
+
+updates:
+  # Gradle: keeps AGP, Kotlin, Compose BOM and the forced build-classpath
+  # versions current. Alerts follow the submitted dependency graph.
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
