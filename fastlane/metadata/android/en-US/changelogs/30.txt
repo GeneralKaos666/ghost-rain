@@ -1,0 +1,1 @@
+Settings controls now use the current Material 3 slider and list components, for smoother and more reliable interaction. Build and release tooling updated. No changes to how the wallpaper works.
