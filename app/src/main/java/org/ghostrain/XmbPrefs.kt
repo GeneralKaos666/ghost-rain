@@ -32,7 +32,7 @@ data class XmbParam(
         val decimals: Int,
         val group: XmbGroup,
         val advancedGroup: XmbAdvancedGroup? = null,
-        @StringRes val labelRes: Int
+        @param:StringRes val labelRes: Int
 )
 
 /**
