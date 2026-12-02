@@ -4,6 +4,21 @@
 import java.util.Properties
 
 buildscript {
+    // Dependabot alerts: AGP 9.5.3 still resolves these vulnerable transitives on
+    // the build classpath. Force the first patched releases; they are build-time
+    // only and never packaged into the APK.
+    configurations.classpath {
+        resolutionStrategy {
+            force(
+                    "com.google.guava:guava:33.7.2-jre",
+                    "org.bouncycastle:bcprov-jdk18on:1.85",
+                    "org.bouncycastle:bcpkix-jdk18on:1.85",
+                    "org.bitbucket.b_c:jose4j:0.9.6",
+                    "org.jdom:jdom2:2.0.6.1",
+                    "org.apache.commons:commons-lang3:3.18.0"
+            )
+        }
+    }
     dependencies {
         classpath(libs.kotlin.gradle.plugin)
     }
