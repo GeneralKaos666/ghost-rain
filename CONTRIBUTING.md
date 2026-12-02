@@ -2,11 +2,18 @@
 
 ## Build and test
 
-- JDK 17; Android SDK platform 37 and build-tools 37.0.0; minSdk 26, targetSdk 35.
+- JDK 21; Android SDK platform 37 and build-tools 37.0.0; minSdk 31, targetSdk 36.
 - `./gradlew :app:testDebugUnitTest` runs pure JVM tests. No device or emulator is needed.
 - `./gradlew assembleDebug` builds the debug APK.
 - `./gradlew assembleRelease` builds a signed APK. Without configured signing credentials, it uses a generated dev keystore under `keystore/` (gitignored); that APK cannot update a store-published install.
 - On Termux, set `aapt2Override=/data/data/com.termux/files/usr/bin/aapt2` in `local.properties`, or set the `AAPT2_OVERRIDE` environment variable. Other machines need no override.
+
+## Java 21 target
+
+- Source and bytecode target are Java 21; build with JDK 21.
+- The API surface is still the Android platform (`android.jar`), not the JDK. JDK 21-only classes (`SequencedCollection`, etc.) do not exist on Android 12+ and fail at runtime, so stay on the platform API surface.
+- The Kotlin compiler's boot classpath does include the JDK, so a JDK-only API can compile and then crash with `NoClassDefFoundError`. Prefer calls that `android.jar` can resolve.
+- Kotlin is the only source language. If Java sources are added, D8 in AGP 9.4.1 accepts Java 21 records and pattern switches down to minSdk 31 (verified with a probe build).
 
 ## Architecture rules
 

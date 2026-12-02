@@ -9,13 +9,15 @@ import java.util.Properties
 android {
     namespace = "org.ghostrain"
     // 37: Compose BOM 2026.08.00 (Compose 1.12.0 AARs) requires compiling
-    // against API 37+. targetSdk stays 35 (no new runtime behavior opted into).
+    // against API 37+. targetSdk 36 is Play's floor since 2026-08-31; the app
+    // is already edge-to-edge and opts into predictive back, so no API 36
+    // opt-out applies.
     compileSdk = 37
 
     defaultConfig {
         applicationId = "org.ghostrain"
-        minSdk = 26
-        targetSdk = 35
+        minSdk = 31
+        targetSdk = 36
         versionCode = 27
         versionName = "4.5.0"
     }
@@ -31,8 +33,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     // Settings UI is fully Compose; the AndroidX flag is on project-wide.
@@ -70,7 +72,7 @@ dependencies {
 // pin it explicitly to preserve the old kotlinOptions behavior.
 kotlin {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
 }
 

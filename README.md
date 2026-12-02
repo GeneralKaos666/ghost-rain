@@ -36,8 +36,8 @@ and lock screens.
 
 ## Build
 
-Requirements: JDK 17 and Android SDK platform 37 / build-tools 37.0.0
-(minSdk 26, targetSdk 35).
+Requirements: JDK 21 and Android SDK platform 37 / build-tools 37.0.0
+(minSdk 31, targetSdk 36).
 
 ```sh
 ./gradlew assembleDebug                 # debug APK
