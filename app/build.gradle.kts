@@ -85,7 +85,7 @@ configurations.matching { it.name == "androidLintTool" }.configureEach {
         force(
                 "com.google.guava:guava:33.8.0-jre",
                 "org.bouncycastle:bcprov-jdk18on:1.87",
-                "org.bouncycastle:bcpkix-jdk18on:1.85",
+                "org.bouncycastle:bcpkix-jdk18on:1.87",
                 "org.apache.commons:commons-lang3:3.22.0",
                 "org.apache.httpcomponents:httpclient:4.5.14"
         )
