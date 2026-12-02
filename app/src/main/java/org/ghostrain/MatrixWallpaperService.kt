@@ -2,8 +2,10 @@
 package org.ghostrain
 
 import android.app.KeyguardManager
+import android.app.WallpaperColors
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.ConnectivityManager
@@ -110,10 +112,14 @@ class MatrixWallpaperService : WallpaperService() {
             // Batches notify with a null key, so detect the font change from the
             // snapshot instead of relying on the changed-key argument.
             val oldFontMul = rainSettings.fontSizeMul
+            val oldHue = rainSettings.hue
             readPrefs()
             if (oldFontMul != rainSettings.fontSizeMul && w > 0 && h > 0) {
                 rainRenderer.setFontSize(rainSettings)
             }
+            // The system caches the colors it extracted at the last request;
+            // without this the new hue never reaches the Material You palette.
+            if (oldHue != rainSettings.hue) notifyColorsChanged()
         }
 
         private fun readPrefs() {
@@ -160,6 +166,25 @@ class MatrixWallpaperService : WallpaperService() {
                 }
             }
             super.onDestroy()
+        }
+
+        /**
+         * Publish the rain hue as the wallpaper colors so the platform can
+         * theme from it. Without this override the framework default returns
+         * `null` and every Material You palette falls back to the baseline.
+         */
+        override fun onComputeColors(): WallpaperColors {
+            val hue = if (::rainSettings.isInitialized) {
+                rainSettings.hue
+            } else {
+                RainPrefs.intDefault("rainHue")
+            }
+            val tint = WallpaperTint.colors(hue)
+            return WallpaperColors(
+                    Color.valueOf(tint.primary),
+                    Color.valueOf(tint.secondary),
+                    Color.valueOf(tint.tertiary)
+            )
         }
 
         private fun drawFrame() {
