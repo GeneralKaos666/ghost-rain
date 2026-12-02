@@ -8,11 +8,12 @@ import java.util.Properties
 
 android {
     namespace = "org.ghostrain"
-    // 37: Compose BOM 2026.08.00 (Compose 1.12.0 AARs) requires compiling
-    // against API 37+. targetSdk 36 is Play's floor since 2026-08-31; the app
+    // 37.1: Compose BOM 2026.11.01 (Compose 1.13.0 AARs) requires compiling
+    // against API 37.1+. targetSdk 36 is Play's floor since 2026-08-31; the app
     // is already edge-to-edge and opts into predictive back, so no API 36
     // opt-out applies.
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "org.ghostrain"

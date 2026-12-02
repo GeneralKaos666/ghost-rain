@@ -1,8 +1,8 @@
 [versions]
-# Version floors: AGP 9.x stable, Gradle 8.10+, Kotlin 2.4.x, Compose BOM 2026.08.00.
+# Version floors: AGP 9.x stable, Gradle 8.10+, Kotlin 2.4.x, Compose BOM 2026.11.01.
 agp = "9.5.3"
 kotlin = "2.4.21"
-composeBom = "2026.08.00"
+composeBom = "2026.11.01"
 activityCompose = "1.13.0"
 navigationCompose = "2.10.2"
 datastorePreferences = "1.1.7"

@@ -24,7 +24,7 @@ jobs:
           accept-android-sdk-licenses: true
           packages: >-
             platform-tools
-            platforms;android-37.0
+            platforms;android-37.1
             build-tools;37.0.0
 
       - name: Unit tests
