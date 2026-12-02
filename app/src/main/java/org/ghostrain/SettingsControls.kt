@@ -13,7 +13,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +80,14 @@ internal fun HudSlider(
     // Reduced motion: keep the live value label, skip the pop scale.
     val context = LocalContext.current
     val reduceMotion = remember(context) { animationsReduced(context) }
+    val state = rememberSliderState(
+            value = value.toFloat(),
+            steps = (max - min - 1).coerceAtLeast(0),
+            trackRange = min.toFloat()..max.toFloat()
+    )
+    // The slider state is the drag source of truth; mirror external pref
+    // changes (reset, preset, layout restore) back into it.
+    LaunchedEffect(value) { state.value = value.toFloat() }
     val labelScale by animateFloatAsState(
             targetValue = if (pressed && !reduceMotion) 1.12f else 1f,
             animationSpec = spring(stiffness = Spring.StiffnessMedium),
@@ -111,10 +121,8 @@ internal fun HudSlider(
                 )
         )
         Slider(
-                value = value.toFloat(),
+                state = state,
                 onValueChange = { onValue(it.roundToInt()) },
-                valueRange = min.toFloat()..max.toFloat(),
-                steps = (max - min - 1).coerceAtLeast(0),
                 modifier = Modifier.fillMaxWidth()
                         .semantics { contentDescription = label }
         )
@@ -136,15 +144,16 @@ internal fun XmbFloatSlider(
         onValue: (Float) -> Unit
 ) {
     val shown = value.coerceIn(min, max)
+    val state = rememberSliderState(value = shown, trackRange = min..max)
+    LaunchedEffect(shown) { state.value = shown }
     Column(modifier = Modifier.fillMaxWidth()) {
         Text("$label: ${formatXmbValue(shown, decimals)}")
         Slider(
-                value = shown,
+                state = state,
                 onValueChange = { raw ->
                     val snapped = ((raw - min) / step).roundToInt() * step + min
                     onValue(snapped.coerceIn(min, max))
                 },
-                valueRange = min..max,
                 modifier = Modifier.fillMaxWidth()
                         .semantics { contentDescription = label }
         )

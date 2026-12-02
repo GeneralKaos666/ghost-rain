@@ -150,7 +150,6 @@ private fun CoroutineScope.runBackup(
 @Composable
 private fun NavRow(title: String, subtitle: String, onClick: () -> Unit) {
     ListItem(
-            headlineContent = { Text(title) },
             supportingContent = { Text(subtitle) },
             trailingContent = {
                 Text(
@@ -160,7 +159,7 @@ private fun NavRow(title: String, subtitle: String, onClick: () -> Unit) {
                 )
             },
             modifier = Modifier.clickable(onClick = onClick).heightIn(min = 64.dp)
-    )
+    ) { Text(title) }
 }
 
 /** Per-screen active state; API < 34 returns null for an unknown lock screen. */

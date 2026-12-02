@@ -145,7 +145,6 @@ internal fun HudSection(
             val moveUpDescription = stringResource(R.string.move_up, elementLabel)
             val moveDownDescription = stringResource(R.string.move_down, elementLabel)
             ListItem(
-                    headlineContent = { Text(elementLabel) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Switch(
@@ -180,7 +179,7 @@ internal fun HudSection(
                             }
                         }
                     }
-            )
+            ) { Text(elementLabel) }
         }
 
         Row(

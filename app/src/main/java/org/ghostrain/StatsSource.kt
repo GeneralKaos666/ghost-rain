@@ -137,7 +137,7 @@ internal class StatsSource(private val context: Context) {
                         val status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
                         val chg = status == BatteryManager.BATTERY_STATUS_CHARGING
                                 || status == BatteryManager.BATTERY_STATUS_FULL
-                        val pct = (lvl * 100 / maxOf(1, scale)).toInt()
+                        val pct = lvl * 100 / maxOf(1, scale)
                         "BAT  ${ProcStats.bar(pct)} $pct%" + if (chg) " +" else ""
                     } else null
                 } catch (_: Exception) { null }
