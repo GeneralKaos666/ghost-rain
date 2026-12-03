@@ -136,4 +136,19 @@ class XmbEngineSourceTest {
         assertTrue(apply.contains("window.setParam("))
         assertTrue(apply.contains("param.target.wire"))
     }
+
+    @Test fun `engine publishes the preset accent as wallpaper colors`() {
+        val compute = bodyOf("override fun onComputeColors(): WallpaperColors")
+        assertTrue(compute.contains("computeColors()"))
+        assertTrue(compute.contains("WallpaperColors("))
+        val accent = bodyOf("private fun computeColors(): WallpaperTint.Colors")
+        assertTrue(accent.contains("XmbPrefs.accentRgb("))
+        assertTrue(accent.contains("WallpaperTint.fromRgb("))
+    }
+
+    @Test fun `accent changes republish colors`() {
+        val listener = section(src, "private val repoListener", "override fun onCreate(")
+        assertTrue(listener.contains("publishColors()"))
+        assertTrue(listener.contains("XmbGroup.TINT"))
+    }
 }

@@ -2,6 +2,7 @@
 
 package org.ghostrain
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -34,6 +35,54 @@ class XmbPrefsTest {
     @Test fun `rgb only applies to default preset`() {
         assertEquals(Triple(37, 89, 179), XmbPrefs.presetRgb(XmbPrefs.ORIGINAL_PRESET))
         assertNull(XmbPrefs.presetRgb("08_night"))
+    }
+
+    @Test fun `preset accent is the visible gradient color`() {
+        assertNull(XmbPrefs.presetAccent(XmbPrefs.ORIGINAL_PRESET))
+        assertEquals(0x149FB0, XmbPrefs.presetAccent("08_night"))
+        assertEquals(0xB5B5B5, XmbPrefs.presetAccent("01_night"))
+        assertEquals(
+            XmbPrefs.presetAccent(XmbPrefs.DEFAULT_PRESET),
+            XmbPrefs.presetAccent("bogus")
+        )
+    }
+
+    @Test fun `accent rgb follows the preset or the slider tint`() {
+        assertEquals(Triple(0x14, 0x9F, 0xB0), XmbPrefs.accentRgb("08_night", 37, 89, 179))
+        assertEquals(
+            Triple(37, 89, 179),
+            XmbPrefs.accentRgb(XmbPrefs.ORIGINAL_PRESET, 37, 89, 179)
+        )
+    }
+
+    @Test fun `every preset accent is a bundled gradient stop`() {
+        val stops = parseGradientStops(File("src/main/assets/xmb/background-gradients-day.js"), "day") +
+                parseGradientStops(File("src/main/assets/xmb/background-gradients-night.js"), "night")
+        for (id in XmbPrefs.PRESET_IDS) {
+            if (id == XmbPrefs.ORIGINAL_PRESET) continue
+            val accent = XmbPrefs.presetAccent(id)
+            assertTrue("missing accent for $id", accent != null)
+            assertTrue(
+                "$id accent is not a gradient stop",
+                accent!! in stops.getValue(id)
+            )
+        }
+    }
+
+    private fun parseGradientStops(file: File, suffix: String): Map<String, Set<Int>> {
+        val out = LinkedHashMap<String, MutableSet<Int>>()
+        var month: String? = null
+        for (line in file.readLines()) {
+            val key = Regex("'([0-9]{2})': \\{").find(line)?.groupValues?.get(1)
+            if (key != null) month = key
+            val stop = Regex("color(Start|End): \\[(\\d+), (\\d+), (\\d+)").find(line)
+            if (stop != null && month != null) {
+                val (_, r, g, b) = stop.destructured
+                out.getOrPut("${month}_$suffix") { mutableSetOf() } +=
+                    (r.toInt() shl 16) or (g.toInt() shl 8) or b.toInt()
+            }
+        }
+        return out
     }
 
     @Test fun `speed clamps to 25 through 200`() {

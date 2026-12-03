@@ -75,6 +75,36 @@ object XmbPrefs {
         for (m in 1..12) add(presetId(m, night = true))
     }
 
+    /**
+     * Accent (0xRRGGBB) the renderer draws for each image-backed preset: the
+     * more chromatic of the two upstream gradient stops, so the published
+     * wallpaper colors match the visible wallpaper. `default` has no entry —
+     * it follows the RGB sliders. `XmbPrefsTest` verifies every entry against
+     * the bundled `background-gradients-*.js` assets.
+     */
+    private val PRESET_ACCENTS: Map<String, Int> = mapOf(
+            "01_day" to 0xC5C5C5, "02_day" to 0xCB9E0D, "03_day" to 0x8EBE28,
+            "04_day" to 0xE74275, "05_day" to 0x189C18, "06_day" to 0xC678EE,
+            "07_day" to 0x0AF0EF, "08_day" to 0x21D9FF, "09_day" to 0xD962EC,
+            "10_day" to 0xE0BB02, "11_day" to 0x9A762F, "12_day" to 0xEC442D,
+            "01_night" to 0xB5B5B5, "02_night" to 0xC6BC80, "03_night" to 0x98AA71,
+            "04_night" to 0xD4AEB6, "05_night" to 0x307630, "06_night" to 0xD1A3E1,
+            "07_night" to 0x10817C, "08_night" to 0x149FB0, "09_night" to 0x740099,
+            "10_night" to 0xD88E00, "11_night" to 0x835620, "12_night" to 0x9D3B2C
+    )
+
+    /** Accent (0xRRGGBB) for [id], or `null` when the RGB sliders own it. */
+    fun presetAccent(id: String): Int? = PRESET_ACCENTS[preset(id)]
+
+    /**
+     * Accent the renderer actually draws for [preset]: the preset color, or
+     * the [red]/[green]/[blue] slider tint for [ORIGINAL_PRESET].
+     */
+    fun accentRgb(preset: String, red: Int, green: Int, blue: Int): Triple<Int, Int, Int> {
+        val accent = presetAccent(preset) ?: return Triple(red, green, blue)
+        return Triple((accent shr 16) and 0xFF, (accent shr 8) and 0xFF, accent and 0xFF)
+    }
+
     val params: List<XmbParam> = listOf(
             // TINT
             XmbParam("colorR", XmbTarget.SPLINE, 37f, 0f, 255f, 1f, 0, XmbGroup.TINT, labelRes = R.string.xmb_param_color_r),
@@ -167,6 +197,12 @@ object XmbPrefs {
                         prefKey(b) to clampParam(b, blue.toFloat())
                 )
         )
+    }
+
+    /** Current RGB tint channels, matching [writeColor] (whole bytes). */
+    fun readColor(): Triple<Int, Int, Int> {
+        fun channel(key: String): Int = readParam(params.first { it.key == key }).toInt()
+        return Triple(channel("colorR"), channel("colorG"), channel("colorB"))
     }
 
     fun allParamValues(): Map<XmbParam, Float> = params.associateWith { readParam(it) }

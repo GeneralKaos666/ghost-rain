@@ -2,6 +2,7 @@
 package org.ghostrain
 
 import android.app.Presentation
+import android.app.WallpaperColors
 import android.content.Context
 import android.graphics.Color
 import android.hardware.display.DisplayManager
@@ -31,6 +32,7 @@ class XmbWallpaperService : WallpaperService() {
         private var webViewPaused = false
         private var listenerRegistered = false
         private var readyAttempt = 0
+        private var reportedColors: WallpaperTint.Colors? = null
 
         private var virtualDisplay: VirtualDisplay? = null
         private var webView: WebView? = null
@@ -52,6 +54,7 @@ class XmbWallpaperService : WallpaperService() {
                 key == null -> {
                     refreshPrefs()
                     applyPrefs()
+                    publishColors()
                 }
                 key.startsWith("xmb") -> {
                     when (key) {
@@ -59,6 +62,7 @@ class XmbWallpaperService : WallpaperService() {
                         XmbPrefs.KEY_PRESET -> {
                             refreshPrefs()
                             applyPreset()
+                            publishColors()
                         }
                         XmbPrefs.KEY_SPEED -> {
                             refreshPrefs()
@@ -66,6 +70,7 @@ class XmbWallpaperService : WallpaperService() {
                         }
                         else -> XmbPrefs.paramForPrefKey(key)?.let { param ->
                             applyParam(param, XmbPrefs.readParam(param))
+                            if (param.group == XmbGroup.TINT) publishColors()
                         }
                     }
                 }
@@ -255,6 +260,35 @@ class XmbWallpaperService : WallpaperService() {
                     webViewPaused = true
                 }
             }
+        }
+
+        /**
+         * Publish the XMB preset accent as the wallpaper colors so the platform
+         * can theme from it. Without this override the framework default
+         * returns `null` and every Material You palette falls back to baseline.
+         */
+        override fun onComputeColors(): WallpaperColors {
+            val colors = computeColors()
+            reportedColors = colors
+            return WallpaperColors(
+                    Color.valueOf(colors.primary),
+                    Color.valueOf(colors.secondary),
+                    Color.valueOf(colors.tertiary)
+            )
+        }
+
+        private fun computeColors(): WallpaperTint.Colors {
+            val (red, green, blue) = XmbPrefs.readColor()
+            val (r, g, b) = XmbPrefs.accentRgb(XmbPrefs.readPreset(), red, green, blue)
+            return WallpaperTint.fromRgb(r, g, b)
+        }
+
+        /** Re-publish only when the accent actually changed (slider bursts). */
+        private fun publishColors() {
+            val colors = computeColors()
+            if (colors == reportedColors) return
+            reportedColors = colors
+            notifyColorsChanged()
         }
 
         private fun markUnsupported(holder: SurfaceHolder = surfaceHolder) {

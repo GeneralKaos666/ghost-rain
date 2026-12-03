@@ -40,4 +40,27 @@ class WallpaperTintTest {
         val tint = WallpaperTint.colors(RainPrefs.intDefault("rainHue"))
         assertEquals(0xFF00FF00.toInt(), tint.primary)
     }
+
+    @Test
+    fun `rgb seed keeps the accent color as primary`() {
+        val tint = WallpaperTint.fromRgb(20, 159, 176)
+        assertEquals(0xFF149FB0.toInt(), tint.primary)
+        assertEquals(0xFF, alpha(tint.primary))
+    }
+
+    @Test
+    fun `rgb seed secondary and tertiary stay distinct`() {
+        val tint = WallpaperTint.fromRgb(20, 159, 176)
+        assertEquals(3, setOf(tint.primary, tint.secondary, tint.tertiary).size)
+    }
+
+    @Test
+    fun `grey seed stays neutral instead of inventing a hue`() {
+        val tint = WallpaperTint.fromRgb(197, 197, 197)
+        for (argb in listOf(tint.primary, tint.secondary, tint.tertiary)) {
+            assertEquals(0xFF, alpha(argb))
+            assertEquals(red(argb), green(argb))
+            assertEquals(green(argb), blue(argb))
+        }
+    }
 }
