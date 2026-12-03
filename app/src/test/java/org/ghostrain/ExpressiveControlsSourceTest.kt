@@ -82,6 +82,14 @@ class ExpressiveControlsSourceTest {
     }
 
     @Test
+    fun rainPreviewStartsCollapsed() {
+        val rain = src("RainScreen.kt")
+        assertTrue(rain.contains("var previewOpen by remember { mutableStateOf(false) }"))
+        assertTrue(rain.contains("R.string.preview_show"))
+        assertTrue(rain.contains("R.string.preview_hide"))
+    }
+
+    @Test
     fun backActionUsesIconNotText() {
         val settings = src("SettingsScreen.kt")
         assertTrue(settings.contains("painterResource(R.drawable.ic_arrow_back)"))

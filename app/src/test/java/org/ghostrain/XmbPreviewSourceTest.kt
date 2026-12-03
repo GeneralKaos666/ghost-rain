@@ -34,4 +34,10 @@ class XmbPreviewSourceTest {
         assertTrue(src.contains("webView.onPause()"))
         assertTrue(src.contains("(webView.parent as? ViewGroup)?.removeView(webView)"))
     }
+
+    @Test fun `preview re-applies prefs on direct writes`() {
+        assertTrue(src.contains("MatrixDataStore.addOnChangeListener(listener)"))
+        assertTrue(src.contains("MatrixDataStore.removeOnChangeListener(listener)"))
+        assertTrue(src.contains("LaunchedEffect(ready, snapshotVersion, prefTick)"))
+    }
 }

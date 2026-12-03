@@ -122,9 +122,9 @@
     <string name="xmb_group_night">Night</string>
     <string name="xmb_preset_day">%1$s (Day)</string>
     <string name="xmb_preset_night">%1$s (Night)</string>
-    <string name="xmb_preview_heading">Preview</string>
-    <string name="xmb_preview_show">Show preview</string>
-    <string name="xmb_preview_hide">Hide preview</string>
+    <string name="preview_heading">Preview</string>
+    <string name="preview_show">Show preview</string>
+    <string name="preview_hide">Hide preview</string>
     <string name="xmb_reset_description">Reset XMB settings</string>
     <string name="xmb_reset_dialog_title">Reset XMB settings?</string>
     <string name="xmb_reset_dialog_text">Restores every XMB control to its default value.</string>

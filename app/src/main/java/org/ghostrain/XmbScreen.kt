@@ -53,14 +53,14 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
                     verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                        stringResource(R.string.xmb_preview_heading),
+                        stringResource(R.string.preview_heading),
                         modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = { previewOpen = !previewOpen }) {
                     Text(
                             stringResource(
-                                    if (previewOpen) R.string.xmb_preview_hide
-                                    else R.string.xmb_preview_show
+                                    if (previewOpen) R.string.preview_hide
+                                    else R.string.preview_show
                             )
                     )
                 }

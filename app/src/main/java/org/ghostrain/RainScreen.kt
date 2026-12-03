@@ -3,6 +3,7 @@ package org.ghostrain
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -73,18 +75,38 @@ internal fun RainSection(
         snacks: SnackbarHostState
 ) {
     var showReset by remember { mutableStateOf(false) }
+    var previewOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // Hoisted: showSnackbar runs in a click lambda, outside composition.
     val resetDoneText = stringResource(R.string.rain_reset_done)
     val undoText = stringResource(R.string.action_undo)
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        PreviewBridge(
-                animating = animating,
-                snapshotVersion = snapshotVersion,
-                modifier = Modifier
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                    stringResource(R.string.preview_heading),
+                    modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = { previewOpen = !previewOpen }) {
+                Text(
+                        stringResource(
+                                if (previewOpen) R.string.preview_hide
+                                else R.string.preview_show
+                        )
+                )
+            }
+        }
+        if (previewOpen) {
+            PreviewBridge(
+                    animating = animating,
+                    snapshotVersion = snapshotVersion,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
         DetailHeader(
                 title = stringResource(R.string.rain_title),

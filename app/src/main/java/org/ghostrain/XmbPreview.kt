@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,6 +53,14 @@ internal fun XmbPreview(
 ) {
     val webViewHolder = remember { arrayOfNulls<WebView>(1) }
     var ready by remember { mutableStateOf(false) }
+    // The preview owns its refresh signal: every pref write re-applies the
+    // script, even when an ancestor skips a recomposition.
+    var prefTick by remember { mutableIntStateOf(snapshotVersion) }
+    DisposableEffect(Unit) {
+        val listener: (String?) -> Unit = { prefTick++ }
+        MatrixDataStore.addOnChangeListener(listener)
+        onDispose { MatrixDataStore.removeOnChangeListener(listener) }
+    }
     // Null until the first effect: readiness may arrive after composition, so
     // the initial pause state must be pushed once instead of assumed.
     val paused = remember { arrayOfNulls<Boolean>(1) }
@@ -95,7 +104,7 @@ internal fun XmbPreview(
         )
     }
 
-    LaunchedEffect(ready, snapshotVersion) {
+    LaunchedEffect(ready, snapshotVersion, prefTick) {
         if (!ready) return@LaunchedEffect
         val webView = webViewHolder[0] ?: return@LaunchedEffect
         webView.evaluateJavascript(

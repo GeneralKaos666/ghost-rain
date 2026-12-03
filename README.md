@@ -20,8 +20,8 @@ and lock screens.
   can each be enabled or disabled independently.
 - Balanced katakana / digits / Latin / symbol glyph set over pure black.
 - Optional HUD: custom title, RAM, disk, battery, CPU, IP, uptime — each
-  toggleable, freely positioned/sized, with a live preview on the HUD and rain
-  screens.
+  toggleable, freely positioned/sized, with a live preview on the HUD and an
+  expandable live preview on the rain screen.
 - **Material 3 Expressive controls**: connected button groups, expressive
   shapes, spring motion, and reduced-motion fallbacks.
 
