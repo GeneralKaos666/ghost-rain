@@ -1,0 +1,1 @@
+Fixed the XMB live wallpaper not sharing its color with Android. Material You and system theming now pick up the XMB preset accent, and the palette follows preset or tint changes.
