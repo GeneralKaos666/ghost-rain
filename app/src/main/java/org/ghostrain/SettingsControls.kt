@@ -4,13 +4,22 @@ package org.ghostrain
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonGroupScope
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
@@ -22,13 +31,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -58,6 +71,90 @@ internal fun DetailHeader(
         }
     }
 }
+
+/**
+ * Full-width expressive action row: children are `ButtonGroupScope.clickableItem`
+ * or `toggleableItem` entries. Items overflow into a menu instead of clipping
+ * when the window is too narrow.
+ */
+@Composable
+internal fun ActionGroup(
+        modifier: Modifier = Modifier,
+        content: ButtonGroupScope.() -> Unit
+) {
+    ButtonGroup(
+            overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
+            modifier = modifier.fillMaxWidth(),
+            content = content
+    )
+}
+
+/**
+ * One switch row shared by every screen: label, optional supporting text, and
+ * an expressive [Switch] with a 48dp minimum touch target.
+ */
+@Composable
+internal fun SwitchRow(
+        label: String,
+        checked: Boolean,
+        onCheckedChange: (Boolean) -> Unit,
+        supporting: String? = null
+) {
+    Row(
+            modifier = Modifier.fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (supporting != null) {
+                Text(supporting, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+
+/**
+ * One row in a single-select picker dialog: radio state, 48dp target, and a
+ * container tint on the selected row. Shared by the saved-layouts dialog and
+ * the XMB preset dialog so both pickers read the same.
+ */
+@Composable
+internal fun PickerRow(
+        label: String,
+        selected: Boolean,
+        onClick: () -> Unit,
+        supporting: String? = null
+) {
+    Row(
+            modifier = Modifier.fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(
+                            if (selected) MaterialTheme.colorScheme.secondaryContainer
+                            else Color.Transparent
+                    )
+                    .selectable(
+                            selected = selected,
+                            onClick = onClick,
+                            role = Role.RadioButton
+                    )
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(modifier = Modifier.padding(start = 4.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (supporting != null) {
+                Text(supporting, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
 
 /**
  * Expressive integer slider row backed by an int pref. While pressed, the

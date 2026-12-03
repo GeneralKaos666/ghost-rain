@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -80,18 +81,13 @@ internal fun HudSection(
                 onReset = { showReset = true }
         )
 
-        Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.hud_show_overlay), modifier = Modifier.weight(1f))
-            Switch(
-                    checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hud"), true),
-                    onCheckedChange = {
-                        MatrixDataStore.putBoolean(HudPrefs.keyOf("hud"), it)
-                    }
-            )
-        }
+        SwitchRow(
+                label = stringResource(R.string.hud_show_overlay),
+                checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hud"), true),
+                onCheckedChange = {
+                    MatrixDataStore.putBoolean(HudPrefs.keyOf("hud"), it)
+                }
+        )
 
         Spacer(modifier = Modifier.height(4.dp))
         Text(stringResource(R.string.hud_title_label))
@@ -182,41 +178,29 @@ internal fun HudSection(
             ) { Text(elementLabel) }
         }
 
-        Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.hud_redact_lock), modifier = Modifier.weight(1f))
-            Switch(
-                    checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("redactIp"), true),
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), true)
-                        } else {
-                            showRedactConfirm = true
-                        }
+        SwitchRow(
+                label = stringResource(R.string.hud_redact_lock),
+                checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("redactIp"), true),
+                onCheckedChange = { checked ->
+                    if (checked) {
+                        MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), true)
+                    } else {
+                        showRedactConfirm = true
                     }
-            )
-        }
+                }
+        )
 
-        Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.hud_dynamic))
-                Text(
-                        stringResource(R.string.hud_dynamic_hint),
-                        style = MaterialTheme.typography.bodySmall
-                )
-            }
-            Switch(
-                    checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT),
-                    onCheckedChange = {
-                        MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), it)
-                    }
-            )
-        }
+        SwitchRow(
+                label = stringResource(R.string.hud_dynamic),
+                supporting = stringResource(R.string.hud_dynamic_hint),
+                checked = MatrixDataStore.getBoolean(
+                        HudPrefs.keyOf("hudDynamic"),
+                        HudPrefs.HUD_DYNAMIC_DEFAULT
+                ),
+                onCheckedChange = {
+                    MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), it)
+                }
+        )
         }
     }
 
@@ -234,7 +218,10 @@ internal fun HudSection(
                             onClick = {
                                 MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), false)
                                 showRedactConfirm = false
-                            }
+                            },
+                            colors = ButtonDefaults.textButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                            )
                     ) { Text(stringResource(R.string.hud_redact_confirm)) }
                 },
                 dismissButton = {
@@ -274,7 +261,10 @@ internal fun HudSection(
                                         onLayoutChange(prev.layoutName)
                                     }
                                 }
-                            }
+                            },
+                            colors = ButtonDefaults.textButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                            )
                     ) { Text(stringResource(R.string.action_reset)) }
                 },
                 dismissButton = {

@@ -1,0 +1,1 @@
+Material 3 Expressive redesign: connected button groups for rain presets, saved layouts and backup actions, spring motion and expressive shapes throughout, radio-style layout and XMB preset pickers, and an icon back button. The live rain preview now lives on the HUD and Rain screens only.

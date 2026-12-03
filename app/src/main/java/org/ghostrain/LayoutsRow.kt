@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.ghostrain
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -102,14 +103,26 @@ internal fun LayoutsRow(
     ) {
         Text(currentLayout ?: stringResource(R.string.layout_unsaved))
     }
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { newLayout() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_new)) }
-        Button(onClick = { showSave = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_save_as)) }
-        Button(
+    val newLabel = stringResource(R.string.action_new)
+    val saveAsLabel = stringResource(R.string.action_save_as)
+    val deleteLabel = stringResource(R.string.action_delete)
+    ActionGroup {
+        clickableItem(
+                onClick = { newLayout() },
+                label = newLabel,
+                weight = 1f
+        )
+        clickableItem(
+                onClick = { showSave = true },
+                label = saveAsLabel,
+                weight = 1f
+        )
+        clickableItem(
                 onClick = { showDelete = true },
-                enabled = currentLayout != null,
-                modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.action_delete)) }
+                label = deleteLabel,
+                weight = 1f,
+                enabled = currentLayout != null
+        )
     }
 
     if (showPicker) {
@@ -118,18 +131,21 @@ internal fun LayoutsRow(
                     onDismissRequest = { showPicker = false },
                     title = { Text(stringResource(R.string.layout_load_title)) },
                     text = {
-                        Column {
+                        Column(
+                                modifier = Modifier
+                                        .heightIn(max = 400.dp)
+                                        .verticalScroll(rememberScrollState())
+                        ) {
                             for (s in layouts) {
-                                Text(
-                                        s.name,
-                                        modifier = Modifier.fillMaxWidth()
-                                                .clickable {
-                                                    applySnapshot(s)
-                                                    onLayoutChange(s.name)
-                                                    showPicker = false
-                                                    toast(context, context.getString(R.string.layout_loaded, s.name))
-                                                }
-                                                .padding(vertical = 8.dp)
+                                PickerRow(
+                                        label = s.name,
+                                        selected = s.name == currentLayout,
+                                        onClick = {
+                                            applySnapshot(s)
+                                            onLayoutChange(s.name)
+                                            showPicker = false
+                                            toast(context, context.getString(R.string.layout_loaded, s.name))
+                                        }
                                 )
                             }
                         }
@@ -177,7 +193,10 @@ internal fun LayoutsRow(
                                 onClick = {
                                     deleteLayout(name)
                                     showDelete = false
-                                }
+                                },
+                                colors = ButtonDefaults.textButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                )
                         ) { Text(stringResource(R.string.action_delete)) }
                     },
                     dismissButton = {

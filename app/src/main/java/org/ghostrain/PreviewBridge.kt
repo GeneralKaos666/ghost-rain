@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Screen-agnostic layout keys (a layout = a snapshot of these for one
  * screen) live in [HudPrefs]; this file owns the preview plumbing shared by
- * all three screens.
+ * the HUD and Rain screens.
  */
 
 /**

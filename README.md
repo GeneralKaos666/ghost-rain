@@ -6,8 +6,8 @@ that you can position, size, and curate under one shared config for your home
 and lock screens.
 
 - **Private by design:** no internet permission, no trackers, no analytics.
-- **Small footprint:** AndroidX + Jetpack Compose (Material 3) Settings UI over a
-  framework `Canvas` wallpaper engine — no other third-party dependencies.
+- **Small footprint:** AndroidX + Jetpack Compose (Material 3 Expressive) Settings
+  UI over a framework `Canvas` wallpaper engine — no other third-party dependencies.
 - **License:** GPL-3.0-or-later.
 
 ## Features
@@ -20,14 +20,16 @@ and lock screens.
   can each be enabled or disabled independently.
 - Balanced katakana / digits / Latin / symbol glyph set over pure black.
 - Optional HUD: custom title, RAM, disk, battery, CPU, IP, uptime — each
-  toggleable, freely positioned/sized, with a live preview on every settings
-  screen (home, HUD, rain).
+  toggleable, freely positioned/sized, with a live preview on the HUD and rain
+  screens.
+- **Material 3 Expressive controls**: connected button groups, expressive
+  shapes, spring motion, and reduced-motion fallbacks.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/01-rain-wallpaper.png" width="200" alt="Home — live wallpaper status, preview, sections"></td>
+    <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/01-rain-wallpaper.png" width="200" alt="Home — live wallpaper status and settings sections"></td>
     <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/02-hud.png" width="200" alt="HUD — live preview and overlay controls"></td>
     <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/03-rain-settings.png" width="200" alt="Rain — presets, hue, glyphs"></td>
     <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/04-xmb-wave.png" width="200" alt="XMB wave — live preview and wave controls"></td>

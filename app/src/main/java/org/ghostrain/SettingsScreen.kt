@@ -12,11 +12,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,10 +63,10 @@ private val EXPANDED_MAX_WIDTH = 720.dp
  * back action all pop the same back stack. Every route is top-level, so
  * navigating between detail screens never stacks duplicates.
  *
- * The main menu hosts the live [PreviewBridge]; HUD and Rain detail screens
- * each repeat the preview at the top so tweaks give instant feedback. The HUD
- * screen also hosts [LayoutsRow] (layouts snapshot HUD prefs). Only one
- * screen composes at a time, so only one [RainPreview] frame loop runs.
+ * The Rain and HUD detail screens each host the live [PreviewBridge] at the
+ * top so tweaks give instant feedback. The HUD screen also hosts [LayoutsRow]
+ * (layouts snapshot HUD prefs). Only one screen composes at a time, so only one
+ * [RainPreview] frame loop runs.
  *
  * Adaptive: content is capped at [MEDIUM_MAX_WIDTH] / [EXPANDED_MAX_WIDTH] and
  * centered once the window leaves the compact width class.
@@ -154,8 +156,11 @@ fun SettingsScreen() {
                         },
                         navigationIcon = {
                             if (route != SCREEN_MAIN) {
-                                TextButton(onClick = { nav.navigateUp() }) {
-                                    Text(stringResource(R.string.action_back))
+                                IconButton(onClick = { nav.navigateUp() }) {
+                                    Icon(
+                                            painter = painterResource(R.drawable.ic_arrow_back),
+                                            contentDescription = stringResource(R.string.action_back)
+                                    )
                                 }
                             }
                         }

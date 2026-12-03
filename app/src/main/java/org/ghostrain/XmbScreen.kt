@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -119,7 +121,10 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
                             onClick = {
                                 XmbPrefs.resetAll()
                                 showReset = false
-                            }
+                            },
+                            colors = ButtonDefaults.textButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                            )
                     ) { Text(stringResource(R.string.action_reset)) }
                 },
                 dismissButton = {
@@ -134,55 +139,90 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
 /** Preset id minus the day/night suffix, for the menu label. */
 private fun presetMonth(id: String): String = id.substringBefore('_')
 
-/** Full preset list (original plus every day/night month) behind a dropdown. */
+/** Full preset list (original plus every day/night month) in one picker dialog. */
 @Composable
 private fun PresetPicker(current: String) {
-    var expanded by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(false) }
+    val originalLabel = stringResource(R.string.xmb_preset_original)
+    val dayGroup = stringResource(R.string.xmb_group_day)
+    val nightGroup = stringResource(R.string.xmb_group_night)
+    val months = (1..12).toList()
     Box {
         Button(
-                onClick = { expanded = true },
+                onClick = { open = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
             Text(
                     when {
-                        current == XmbPrefs.ORIGINAL_PRESET ->
-                            stringResource(R.string.xmb_preset_original)
+                        current == XmbPrefs.ORIGINAL_PRESET -> originalLabel
                         current.endsWith("_day") ->
                             stringResource(R.string.xmb_preset_day, presetMonth(current))
                         current.endsWith("_night") ->
                             stringResource(R.string.xmb_preset_night, presetMonth(current))
-                        else -> stringResource(R.string.xmb_preset_original)
+                        else -> originalLabel
                     }
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                    text = { Text(stringResource(R.string.xmb_preset_original)) },
-                    onClick = { XmbPrefs.writePreset(XmbPrefs.ORIGINAL_PRESET); expanded = false }
-            )
-            Text(
-                    stringResource(R.string.xmb_group_day),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-            for (m in 1..12) {
-                val id = XmbPrefs.presetId(m, night = false)
-                DropdownMenuItem(
-                        text = { Text(stringResource(R.string.xmb_preset_day, presetMonth(id))) },
-                        onClick = { XmbPrefs.writePreset(id); expanded = false }
-                )
-            }
-            Text(
-                    stringResource(R.string.xmb_group_night),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-            for (m in 1..12) {
-                val id = XmbPrefs.presetId(m, night = true)
-                DropdownMenuItem(
-                        text = { Text(stringResource(R.string.xmb_preset_night, presetMonth(id))) },
-                        onClick = { XmbPrefs.writePreset(id); expanded = false }
-                )
-            }
-        }
+    }
+    if (open) {
+        AlertDialog(
+                onDismissRequest = { open = false },
+                title = { Text(stringResource(R.string.xmb_preset_title)) },
+                text = {
+                    Column(
+                            modifier = Modifier
+                                    .heightIn(max = 400.dp)
+                                    .verticalScroll(rememberScrollState())
+                    ) {
+                        PickerRow(
+                                label = originalLabel,
+                                selected = current == XmbPrefs.ORIGINAL_PRESET,
+                                onClick = {
+                                    XmbPrefs.writePreset(XmbPrefs.ORIGINAL_PRESET)
+                                    open = false
+                                }
+                        )
+                        Text(
+                                dayGroup,
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                        for (m in months) {
+                            val id = XmbPrefs.presetId(m, night = false)
+                            PickerRow(
+                                    label = stringResource(R.string.xmb_preset_day, presetMonth(id)),
+                                    selected = id == current,
+                                    onClick = {
+                                        XmbPrefs.writePreset(id)
+                                        open = false
+                                    }
+                            )
+                        }
+                        Text(
+                                nightGroup,
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                        for (m in months) {
+                            val id = XmbPrefs.presetId(m, night = true)
+                            PickerRow(
+                                    label = stringResource(R.string.xmb_preset_night, presetMonth(id)),
+                                    selected = id == current,
+                                    onClick = {
+                                        XmbPrefs.writePreset(id)
+                                        open = false
+                                    }
+                            )
+                        }
+                    }
+                },
+                confirmButton = { },
+                dismissButton = {
+                    TextButton(onClick = { open = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+        )
     }
 }
 

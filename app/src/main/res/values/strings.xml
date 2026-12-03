@@ -6,7 +6,7 @@
     <string name="title_main">Ghost Rain</string>
     <string name="title_hud">HUD</string>
     <string name="title_rain">Rain</string>
-    <string name="action_back">‹ Back</string>
+    <string name="action_back">Back</string>
     <string name="action_reset">Reset</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>
@@ -27,6 +27,7 @@
     <string name="title_xmb">XMB wave</string>
     <string name="nav_xmb_subtitle">Presets, speed, WebGL2</string>
     <string name="xmb_preset_heading">Preset:</string>
+    <string name="xmb_preset_title">Preset</string>
     <string name="xmb_preset_original">Original</string>
     <string name="xmb_preset_ocean_night">Ocean night</string>
     <string name="xmb_preset_violet_night">Violet night</string>

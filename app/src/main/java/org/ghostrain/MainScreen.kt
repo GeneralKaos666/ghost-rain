@@ -53,11 +53,6 @@ internal fun MainScreen(
     val xmbSupported = rememberXmbWebGl2Supported()
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         SetupCard(resumed = resumed, xmbSupported = xmbSupported)
-        PreviewBridge(
-                animating = resumed,
-                snapshotVersion = prefsTick,
-                modifier = Modifier
-        )
         Spacer(modifier = Modifier.height(8.dp))
         NavRow(
                 title = stringResource(R.string.title_hud),
@@ -89,7 +84,6 @@ private fun BackupRow(snacks: SnackbarHostState) {
     val loadedText = stringResource(R.string.backup_loaded)
     val errorText = stringResource(R.string.backup_error)
     val fileName = stringResource(R.string.backup_file_name)
-    val importDescription = stringResource(R.string.backup_import_description)
 
     val exportLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -115,18 +109,21 @@ private fun BackupRow(snacks: SnackbarHostState) {
     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(stringResource(R.string.backup_heading), style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { exportLauncher.launch(fileName) }) {
-                    Text(stringResource(R.string.backup_export))
-                }
-                TextButton(
+            val exportLabel = stringResource(R.string.backup_export)
+            val importLabel = stringResource(R.string.backup_import)
+            ActionGroup {
+                clickableItem(
+                        onClick = { exportLauncher.launch(fileName) },
+                        label = exportLabel,
+                        weight = 1f
+                )
+                clickableItem(
                         onClick = {
                             importLauncher.launch(arrayOf("application/json", "text/plain"))
                         },
-                        modifier = Modifier.semantics { contentDescription = importDescription }
-                ) {
-                    Text(stringResource(R.string.backup_import))
-                }
+                        label = importLabel,
+                        weight = 1f
+                )
             }
         }
     }
