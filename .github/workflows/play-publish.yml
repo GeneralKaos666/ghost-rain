@@ -44,8 +44,6 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      PLAY_SERVICE_ACCOUNT_JSON_FILE: ${{ runner.temp }}/play-service-account.json
 
     steps:
       - uses: actions/checkout@v7
@@ -110,8 +108,10 @@ jobs:
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           umask 077
-          printf '%s' "$PLAY_JSON" > "$PLAY_SERVICE_ACCOUNT_JSON_FILE"
-          test -s "$PLAY_SERVICE_ACCOUNT_JSON_FILE"
+          path="$RUNNER_TEMP/play-service-account.json"
+          printf '%s' "$PLAY_JSON" > "$path"
+          test -s "$path"
+          echo "PLAY_SERVICE_ACCOUNT_JSON_FILE=$path" >> "$GITHUB_ENV"
 
       - name: Validate listing
         if: inputs.mode == 'upload'
