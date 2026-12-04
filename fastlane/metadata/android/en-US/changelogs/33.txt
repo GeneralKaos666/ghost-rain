@@ -1,0 +1,8 @@
+Settings polish:
+• Text fields now have clear labels.
+• Tap anywhere on a switch row to toggle it.
+• Import asks before replacing settings, with Undo.
+• Starting a new layout asks first, so saved setups are safer.
+• Preview buttons announce shown/hidden for screen readers.
+• Reorder arrows use proper icons.
+• Added a Privacy policy link.
