@@ -1,0 +1,140 @@
+name: Play publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "upload a new bundle or promote an existing release"
+        required: true
+        default: upload
+        type: choice
+        options: [upload, promote]
+      track:
+        description: "target track for mode=upload"
+        required: true
+        default: internal
+        type: choice
+        options: [internal, closed, open, production]
+      from_track:
+        description: "source track for mode=promote"
+        required: true
+        default: internal
+        type: choice
+        options: [internal, closed, open, production]
+      to_track:
+        description: "target track for mode=promote"
+        required: true
+        default: closed
+        type: choice
+        options: [internal, closed, open, production]
+      status:
+        description: "release status"
+        required: true
+        default: completed
+        type: choice
+        options: [completed, draft]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON_FILE: ${{ runner.temp }}/play-service-account.json
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          packages: >-
+            platform-tools
+            platforms;android-37.1
+            build-tools;37.0.0
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Verify publishing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          for name in KEYSTORE_B64 KEYSTORE_STORE_PASSWORD KEYSTORE_KEY_ALIAS KEYSTORE_KEY_PASSWORD PLAY_JSON; do
+            if [ -z "${!name}" ]; then
+              echo "missing required secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Write signing config
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          SP: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KA: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KP: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d --ignore-garbage > "$RUNNER_TEMP/ghost-rain.jks"
+          cat > local.properties <<EOF
+          RELEASE_STORE_FILE=$RUNNER_TEMP/ghost-rain.jks
+          RELEASE_STORE_PASSWORD=$SP
+          RELEASE_KEY_ALIAS=$KA
+          RELEASE_KEY_PASSWORD=$KP
+          EOF
+
+      - name: Write Play service account
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$PLAY_JSON" > "$PLAY_SERVICE_ACCOUNT_JSON_FILE"
+          test -s "$PLAY_SERVICE_ACCOUNT_JSON_FILE"
+
+      - name: Validate listing
+        run: bundle exec fastlane android validate
+
+      - name: Build release bundle
+        if: inputs.mode == 'upload'
+        run: bash ./gradlew bundleRelease
+
+      - name: Verify bundle and signature
+        if: inputs.mode == 'upload'
+        env:
+          KA: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          SP: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+        run: |
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -f "$AAB"
+          expected=$(keytool -exportcert -keystore "$RUNNER_TEMP/ghost-rain.jks" \
+            -alias "$KA" -storepass "$SP" | openssl dgst -sha256 -r | awk '{print tolower($1)}')
+          actual=$(keytool -printcert -jarfile "$AAB" \
+            | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          echo "expected=$expected"
+          echo "actual=$actual"
+          [ -n "$expected" ] && [ "$expected" = "$actual" ] \
+            || { echo "AAB certificate does not match the release keystore"; exit 1; }
+
+      - name: Upload bundle
+        if: inputs.mode == 'upload'
+        run: bundle exec fastlane android upload track:"${{ inputs.track }}" status:"${{ inputs.status }}"
+
+      - name: Promote release
+        if: inputs.mode == 'promote'
+        run: bundle exec fastlane android promote from:"${{ inputs.from_track }}" to:"${{ inputs.to_track }}" status:"${{ inputs.status }}"
