@@ -134,18 +134,17 @@ to it.
 
 ## Listing graphics
 
-The committed `icon.png` and `featureGraphic.png` are placeholders generated from
-the launcher icon and a wallpaper screenshot. Replace them before the production
-review. Regenerate with:
+The committed assets are generated from the app itself, not stock art:
 
-```bash
-magick app/src/main/res/drawable/ic_launcher.png \
-  -filter Lanczos -resize 512x512! -alpha on \
-  PNG32:fastlane/metadata/android/en-US/images/icon.png
-magick fastlane/metadata/android/en-US/images/phoneScreenshots/01-rain-wallpaper.png \
-  -resize 1024x1820^ -gravity center -crop 1024x500+0+0 +repage \
-  PNG24:fastlane/metadata/android/en-US/images/featureGraphic.png
-```
+- `icon.png` — 512×512 redraw of the launcher's six falling columns, as a
+  32-bit PNG. Redrawn at listing size instead of upscaling the 192 px launcher
+  source, so the edges stay sharp.
+- `featureGraphic.png` — 1024×500: "Ghost Rain" headline, tagline and a HUD
+  screen capture on the dark green background.
+- `phoneScreenshots/` — four 1080×1920 composites of the main screen, HUD,
+  Rain and XMB settings, each framed with a headline.
 
-Play requires the icon at exactly 512×512 (32-bit PNG) and the feature graphic
-at 1024×500.
+Regenerate them from a current device build (ImageMagick, 1080×1920 canvas)
+after a major UI change, and keep the same file names so `supply` replaces the
+existing images. Play requires the icon at exactly 512×512 (32-bit PNG), the
+feature graphic at 1024×500, and phone screenshots no wider than a 2:1 ratio.

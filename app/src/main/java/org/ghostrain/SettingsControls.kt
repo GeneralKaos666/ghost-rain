@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonGroupScope
@@ -91,7 +92,8 @@ internal fun ActionGroup(
 
 /**
  * One switch row shared by every screen: label, optional supporting text, and
- * an expressive [Switch] with a 48dp minimum touch target.
+ * an expressive [Switch] with a 48dp minimum touch target. The whole row
+ * toggles, so the label is not a dead tap target.
  */
 @Composable
 internal fun SwitchRow(
@@ -103,6 +105,11 @@ internal fun SwitchRow(
     Row(
             modifier = Modifier.fillMaxWidth()
                     .heightIn(min = 48.dp)
+                    .toggleable(
+                            value = checked,
+                            onValueChange = onCheckedChange,
+                            role = Role.Switch
+                    )
                     .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
     ) {
@@ -112,7 +119,7 @@ internal fun SwitchRow(
                 Text(supporting, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -241,7 +248,9 @@ internal fun XmbFloatSlider(
         onValue: (Float) -> Unit
 ) {
     val shown = value.coerceIn(min, max)
-    val state = rememberSliderState(value = shown, trackRange = min..max)
+    // Snap steps let TalkBack announce discrete values instead of a continuous range.
+    val steps = (((max - min) / step).roundToInt() - 1).coerceAtLeast(0)
+    val state = rememberSliderState(value = shown, steps = steps, trackRange = min..max)
     LaunchedEffect(shown) { state.value = shown }
     Column(modifier = Modifier.fillMaxWidth()) {
         Text("$label: ${formatXmbValue(shown, decimals)}")

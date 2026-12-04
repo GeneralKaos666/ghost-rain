@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
 /**
@@ -40,6 +42,9 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
     val speed = remember(snapshotVersion) { XmbPrefs.readSpeed() }
     var previewOpen by remember { mutableStateOf(false) }
     var showReset by remember { mutableStateOf(false) }
+    val previewState = stringResource(
+            if (previewOpen) R.string.preview_state_shown else R.string.preview_state_hidden
+    )
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -56,7 +61,10 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
                         stringResource(R.string.preview_heading),
                         modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { previewOpen = !previewOpen }) {
+                TextButton(
+                        onClick = { previewOpen = !previewOpen },
+                        modifier = Modifier.semantics { stateDescription = previewState }
+                ) {
                     Text(
                             stringResource(
                                     if (previewOpen) R.string.preview_hide
@@ -78,6 +86,7 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
             if (!supported) {
                 Text(stringResource(R.string.xmb_unsupported))
             }
+            Spacer(modifier = Modifier.height(16.dp))
             Text(stringResource(R.string.xmb_group_background))
             PresetPicker(preset)
             Spacer(modifier = Modifier.height(8.dp))
@@ -100,10 +109,12 @@ internal fun XmbSection(animating: Boolean, snapshotVersion: Int) {
                     suffix = "%",
                     onValue = { XmbPrefs.writeSpeed(it) }
             )
+            Spacer(modifier = Modifier.height(16.dp))
             Text(stringResource(R.string.xmb_group_wave))
             for (param in XmbPrefs.curatedParams.filter { it.group == XmbGroup.WAVE }) {
                 XmbParamRow(param, snapshotVersion)
             }
+            Spacer(modifier = Modifier.height(16.dp))
             Text(stringResource(R.string.xmb_group_particles))
             for (param in XmbPrefs.curatedParams.filter { it.group == XmbGroup.PARTICLES }) {
                 XmbParamRow(param, snapshotVersion)

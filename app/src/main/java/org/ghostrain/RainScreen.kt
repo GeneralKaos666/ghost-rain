@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -80,6 +82,9 @@ internal fun RainSection(
     // Hoisted: showSnackbar runs in a click lambda, outside composition.
     val resetDoneText = stringResource(R.string.rain_reset_done)
     val undoText = stringResource(R.string.action_undo)
+    val previewState = stringResource(
+            if (previewOpen) R.string.preview_state_shown else R.string.preview_state_hidden
+    )
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(
@@ -90,7 +95,10 @@ internal fun RainSection(
                     stringResource(R.string.preview_heading),
                     modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { previewOpen = !previewOpen }) {
+            TextButton(
+                    onClick = { previewOpen = !previewOpen },
+                    modifier = Modifier.semantics { stateDescription = previewState }
+            ) {
                 Text(
                         stringResource(
                                 if (previewOpen) R.string.preview_hide
@@ -114,6 +122,7 @@ internal fun RainSection(
                 onReset = { showReset = true }
         )
 
+        Spacer(modifier = Modifier.height(8.dp))
         Text(stringResource(R.string.rain_preset_heading))
         val hue = MatrixDataStore.getInt("rainHue", RainPrefs.intDefault("rainHue"))
         val shimmer = MatrixDataStore.getInt("shimmer", RainPrefs.intDefault("shimmer"))
@@ -208,7 +217,7 @@ internal fun RainSection(
                 }
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         Text(stringResource(R.string.rain_glyph_heading))
         for (key in RainPrefs.glyphKeys) {
             SwitchRow(

@@ -10,6 +10,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -17,11 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /**
  * Saved-layouts row: load picker dialog, New, Save as, Delete with confirm.
@@ -30,12 +33,19 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun LayoutsRow(
         currentLayout: String?,
-        onLayoutChange: (String?) -> Unit
+        onLayoutChange: (String?) -> Unit,
+        snacks: SnackbarHostState
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showPicker by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var showNewConfirm by remember { mutableStateOf(false) }
+
+    fun notify(message: String) {
+        scope.launch { snacks.showSnackbar(message) }
+    }
 
     fun loadLayouts(): List<LayoutSnapshot> =
             LayoutsRepo.load(MatrixDataStore.getString("layouts", "[]"))
@@ -68,9 +78,9 @@ internal fun LayoutsRow(
             val out = loadLayouts().filter { it.name != name } + snapshot
             MatrixDataStore.putString("layouts", LayoutsRepo.serialize(out))
             onLayoutChange(name)
-            toast(context, context.getString(R.string.layout_saved, name))
+            notify(context.getString(R.string.layout_saved, name))
         } catch (_: Exception) {
-            toast(context, context.getString(R.string.layout_save_failed))
+            notify(context.getString(R.string.layout_save_failed))
         }
     }
 
@@ -79,7 +89,9 @@ internal fun LayoutsRow(
             val out = loadLayouts().filter { it.name != name }
             MatrixDataStore.putString("layouts", LayoutsRepo.serialize(out))
             if (name == currentLayout) onLayoutChange(null)
-        } catch (_: Exception) { }
+        } catch (_: Exception) {
+            notify(context.getString(R.string.layout_delete_failed))
+        }
     }
 
     fun newLayout() {
@@ -88,7 +100,7 @@ internal fun LayoutsRow(
         MatrixDataStore.putString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
         MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
         onLayoutChange(null)
-        toast(context, context.getString(R.string.layout_new_config))
+        notify(context.getString(R.string.layout_new_config))
     }
 
     Text(stringResource(R.string.layout_heading))
@@ -96,7 +108,7 @@ internal fun LayoutsRow(
             onClick = {
                 // Decide here, not in composition: writing state during
                 // composition and showing a Toast there are side effects.
-                if (loadLayouts().isEmpty()) toast(context, context.getString(R.string.layout_none))
+                if (loadLayouts().isEmpty()) notify(context.getString(R.string.layout_none))
                 else showPicker = true
             },
             modifier = Modifier.fillMaxWidth()
@@ -108,7 +120,7 @@ internal fun LayoutsRow(
     val deleteLabel = stringResource(R.string.action_delete)
     ActionGroup {
         clickableItem(
-                onClick = { newLayout() },
+                onClick = { showNewConfirm = true },
                 label = newLabel,
                 weight = 1f
         )
@@ -144,7 +156,7 @@ internal fun LayoutsRow(
                                             applySnapshot(s)
                                             onLayoutChange(s.name)
                                             showPicker = false
-                                            toast(context, context.getString(R.string.layout_loaded, s.name))
+                                            notify(context.getString(R.string.layout_loaded, s.name))
                                         }
                                 )
                             }
@@ -165,6 +177,7 @@ internal fun LayoutsRow(
                     TextField(
                             value = name,
                             onValueChange = { name = it },
+                            label = { Text(stringResource(R.string.layout_name_label)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                     )
@@ -180,6 +193,26 @@ internal fun LayoutsRow(
                 },
                 dismissButton = {
                     TextButton(onClick = { showSave = false }) { Text(stringResource(R.string.action_cancel)) }
+                }
+        )
+    }
+    if (showNewConfirm) {
+        AlertDialog(
+                onDismissRequest = { showNewConfirm = false },
+                title = { Text(stringResource(R.string.layout_new_confirm_title)) },
+                text = { Text(stringResource(R.string.layout_new_confirm_text)) },
+                confirmButton = {
+                    TextButton(
+                            onClick = {
+                                showNewConfirm = false
+                                newLayout()
+                            }
+                    ) { Text(stringResource(R.string.action_new)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNewConfirm = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
                 }
         )
     }
