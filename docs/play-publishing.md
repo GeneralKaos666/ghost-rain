@@ -13,10 +13,17 @@ declarations, or perform the first upload.
    package name `org.ghostrain`.
 2. Complete every declaration: content rating, data safety, target audience and
    content, ads, news, and COVID-19 contact tracing.
-3. Enable **Play App Signing** and register the existing release keystore as the
+3. Add the privacy policy URL
+   `https://generalkaos666.github.io/ghost-rain/privacy-policy.html` under
+   **App content → Privacy policy**. The Data safety answers are **no data
+   collected** and **no data shared**: the app has no `INTERNET` permission and
+   no analytics or ads. The policy is `docs/privacy-policy.html`, published by
+   `.github/workflows/pages.yml`; enable **Settings → Pages → Source: GitHub
+   Actions** once. The app links the same page from its main screen.
+4. Enable **Play App Signing** and register the existing release keystore as the
    upload key. The keystore is the one behind `RELEASE_STORE_FILE`
    (`ghost-rain.jks`), not the generated `keystore/dev-release.jks` dev key.
-4. Build the first bundle locally with real signing credentials and upload it to
+5. Build the first bundle locally with real signing credentials and upload it to
    the **internal** track by hand in the Play Console:
 
    ```bash
@@ -24,7 +31,7 @@ declarations, or perform the first upload.
    # app/build/outputs/bundle/release/app-release.aab
    ```
 
-   The upload key enrolled in step 3 is what makes later API uploads match this
+   The upload key enrolled in step 4 is what makes later API uploads match this
    first one.
 
 ## Service account

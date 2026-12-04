@@ -4,6 +4,8 @@ package org.ghostrain
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -72,7 +74,27 @@ internal fun MainScreen(
             )
         }
         BackupRow(snacks)
+        PrivacyRow(snacks)
     }
+}
+
+/** Play requires the policy to be reachable inside the app, not only in the store. */
+@Composable
+private fun PrivacyRow(snacks: SnackbarHostState) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val url = stringResource(R.string.privacy_policy_url)
+    val noBrowser = stringResource(R.string.privacy_no_browser)
+    ListItem(
+            supportingContent = { Text(stringResource(R.string.nav_privacy_subtitle)) },
+            modifier = Modifier.clickable {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                // resolveActivity lies under Android 11 package visibility; try and report.
+                if (runCatching { context.startActivity(intent) }.isFailure) {
+                    scope.launch { snacks.showSnackbar(noBrowser) }
+                }
+            }.heightIn(min = 64.dp)
+    ) { Text(stringResource(R.string.nav_privacy)) }
 }
 
 /** Export/import the full pref snapshot through the system file picker. */
