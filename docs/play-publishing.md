@@ -24,7 +24,7 @@ declarations, or perform the first upload.
    upload key. The keystore is the one behind `RELEASE_STORE_FILE`
    (`ghost-rain.jks`), not the generated `keystore/dev-release.jks` dev key.
 5. Build the first bundle locally with real signing credentials and upload it to
-   the **internal** track by hand in the Play Console:
+   the **internal** or **closed testing** track by hand in the Play Console:
 
    ```bash
    ./gradlew bundleRelease
@@ -83,10 +83,11 @@ A local `fastlane/play-service-account.json` is also read, and it is gitignored.
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` with the
    release notes (plain text, Play displays them as-is).
 3. Run **Build signed release APK** (`build.yml`) for the GitHub release.
-4. Run **Play publish** with `mode=upload`, `track=internal`. The workflow builds
-   the AAB, validates the listing, verifies the bundle signature and uploads the
-   bundle with the release notes.
-5. Install from the internal track and verify on a device.
+4. Run **Play publish** with `mode=upload`, `track=alpha` (closed testing; use
+   `internal` for a private build). The workflow builds the AAB, validates the
+   listing, verifies the bundle signature and uploads the bundle with the
+   release notes.
+5. Install from that track and verify on a device.
 6. Run **Play publish** with `mode=promote` to move the release to `alpha`
    (closed testing), `beta` (open testing), or `production` once you are
    satisfied.
@@ -100,9 +101,9 @@ Track IDs follow the Play API: `internal`, `alpha` (closed testing), `beta`
 it to `PLAY_TRACKS` in `fastlane/Fastfile` and to the workflow choices before
 using it. Promotion uses the same `PLAY_TRACKS` list.
 
-The metadata lane reads the current release on `internal` by default, so upload
-the bundle there first, or pass a track that already contains the current
-`versionCode`. It updates the listing text, screenshots and graphics, not the
+The metadata lane finds the track that already contains the current
+`versionCode` (falling back to `alpha`), so upload the bundle first or pass
+`track:<name>`. It updates the listing text, screenshots and graphics, not the
 release notes.
 
 To push listing changes (title, descriptions, screenshots, icon, feature
@@ -117,8 +118,8 @@ bundle exec fastlane android metadata
 A personal developer account cannot publish to production until a closed test
 runs with the number of testers and the number of days Google requires. As
 observed on 2026-12-03 that is 12 testers for 14 continuous days. The
-internal-first default matches this gate; organization accounts are not subject
-to it.
+closed-testing default (`alpha`) matches this gate; organization accounts are
+not subject to it.
 
 ## Troubleshooting
 

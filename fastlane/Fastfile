@@ -42,6 +42,34 @@ def play_credentials
   UI.user_error!("Play credentials missing: set PLAY_SERVICE_ACCOUNT_JSON_FILE or PLAY_SERVICE_ACCOUNT_JSON")
 end
 
+PLAY_SCOPE = "https://www.googleapis.com/auth/androidpublisher"
+
+def play_service
+  service = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
+  service.authorization = Google::Auth::ServiceAccountCredentials.make_creds(
+    json_key_io: StringIO.new(play_credentials),
+    scope: PLAY_SCOPE
+  )
+  service
+end
+
+# The listing edit needs an existing release on some track. Find the track
+# that already serves the current versionCode instead of assuming internal.
+def track_with_version(service, version_code)
+  edit = service.insert_edit(PACKAGE_NAME)
+  begin
+    tracks = service.list_edit_tracks(PACKAGE_NAME, edit.id).tracks || []
+    match = tracks.find do |track|
+      (track.releases || []).any? do |release|
+        (release.version_codes || []).map(&:to_i).include?(version_code.to_i)
+      end
+    end
+    match&.track
+  ensure
+    service.delete_edit(PACKAGE_NAME, edit.id)
+  end
+end
+
 def validate_listing(require_changelog: true)
   gradle = File.read(File.join(ROOT, "app", "build.gradle.kts"))
   code = gradle[/versionCode\s*=\s*(\d+)/, 1].to_i
@@ -84,25 +112,24 @@ end
 platform :android do
   desc "Verify Play credentials, and app access when the app exists"
   lane :check do
-    creds = Google::Auth::ServiceAccountCredentials.make_creds(
-      json_key_io: StringIO.new(play_credentials),
-      scope: "https://www.googleapis.com/auth/androidpublisher"
-    )
+    service = play_service
+    creds = service.authorization
     token = creds.fetch_access_token!
     UI.success("Service account authenticated (token expires in #{token['expires_in']}s)")
-
-    service = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
-    service.authorization = creds
     begin
       edit = service.insert_edit(PACKAGE_NAME)
       begin
-        track = service.get_edit_track(PACKAGE_NAME, edit.id, "internal")
-        codes = (track.releases || []).flat_map { |release| release.version_codes || [] }
-        UI.message("internal track: #{codes.empty? ? 'no releases yet' : "version codes #{codes.join(', ')}"}")
+        tracks = service.list_edit_tracks(PACKAGE_NAME, edit.id).tracks || []
+        tracks.each do |track|
+          codes = (track.releases || []).flat_map { |release| release.version_codes || [] }
+          UI.message("track #{track.track}: #{codes.empty? ? 'no releases' : "version codes #{codes.join(', ')}"}")
+        end
       rescue Google::Apis::ClientError
-        UI.message("internal track: not created yet")
+        UI.message("no tracks yet")
       end
       service.delete_edit(PACKAGE_NAME, edit.id)
+      code = File.read(File.join(ROOT, "app", "build.gradle.kts"))[/versionCode\s*=\s*(\d+)/, 1].to_i
+      UI.message("versionCode #{code} is on track #{track_with_version(service, code) || 'none'}")
       UI.success("Play app #{PACKAGE_NAME} is reachable with edit access")
     rescue Google::Apis::ClientError => e
       UI.user_error!("#{PACKAGE_NAME} is not reachable: #{e.message.lines.first.to_s.strip}")
@@ -116,7 +143,7 @@ platform :android do
 
   desc "Upload the signed AAB to a Play track"
   lane :upload do |options|
-    track = options[:track] || "internal"
+    track = options[:track] || "alpha"
     status = options[:status] || "completed"
 
     if track == "production"
@@ -145,12 +172,14 @@ platform :android do
   desc "Sync the store listing from fastlane metadata"
   lane :metadata do |options|
     info = validate_listing(require_changelog: false)
+    track = options[:track] || track_with_version(play_service, info[:code]) || "alpha"
+    UI.message("Syncing the listing from the release on track #{track}")
 
     supply(
       package_name: PACKAGE_NAME,
       json_key_data: play_credentials,
       metadata_path: METADATA_DIR,
-      track: options[:track] || "internal",
+      track: track,
       version_code: info[:code],
       skip_upload_apk: true,
       skip_upload_aab: true,
