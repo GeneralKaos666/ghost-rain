@@ -72,6 +72,7 @@ export PLAY_SERVICE_ACCOUNT_JSON_FILE=/path/to/play-service-account.json
 export PLAY_SERVICE_ACCOUNT_JSON="$(cat /path/to/play-service-account.json)"
 
 bundle exec fastlane android validate   # offline, no credentials needed
+bundle exec fastlane android check      # credentials + Play app access
 ```
 
 A local `fastlane/play-service-account.json` is also read, and it is gitignored.

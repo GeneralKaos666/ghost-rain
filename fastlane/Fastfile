@@ -82,6 +82,32 @@ def validate_listing(require_changelog: true)
 end
 
 platform :android do
+  desc "Verify Play credentials, and app access when the app exists"
+  lane :check do
+    creds = Google::Auth::ServiceAccountCredentials.make_creds(
+      json_key_io: StringIO.new(play_credentials),
+      scope: "https://www.googleapis.com/auth/androidpublisher"
+    )
+    token = creds.fetch_access_token!
+    UI.success("Service account authenticated (token expires in #{token['expires_in']}s)")
+
+    service = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
+    service.authorization = creds
+    begin
+      edit = service.insert_edit(PACKAGE_NAME)
+      begin
+        track = service.get_edit_track(PACKAGE_NAME, edit.id, "internal")
+        codes = (track.releases || []).flat_map { |release| release.version_codes || [] }
+        UI.message("internal track: #{codes.empty? ? 'no releases yet' : "version codes #{codes.join(', ')}"}")
+      rescue Google::Apis::ClientError
+        UI.message("internal track: not created yet")
+      end
+      service.delete_edit(PACKAGE_NAME, edit.id)
+      UI.success("Play app #{PACKAGE_NAME} is reachable with edit access")
+    rescue Google::Apis::ClientError => e
+      UI.user_error!("#{PACKAGE_NAME} is not reachable: #{e.message.lines.first.to_s.strip}")
+    end
+  end
   desc "Validate listing metadata, changelog and graphics without network access"
   lane :validate do
     info = validate_listing
