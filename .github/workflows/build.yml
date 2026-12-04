@@ -109,7 +109,8 @@ jobs:
           tag="${{ inputs.tag }}"
           apk=app/build/outputs/apk/release/app-release.apk
           if gh release view "$tag" >/dev/null 2>&1; then
-            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx app-release.apk; then
+            assets=$(gh release view "$tag" --json assets --jq '.assets[].name')
+            if grep -qx app-release.apk <<< "$assets"; then
               echo "release $tag already has app-release.apk; leaving the release untouched"
             else
               echo "release $tag exists without an APK; attaching app-release.apk"
