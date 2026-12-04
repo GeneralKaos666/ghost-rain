@@ -1,0 +1,4 @@
+package_name "org.ghostrain"
+track "internal"
+metadata_path "./fastlane/metadata/android"
+skip_upload_apk true

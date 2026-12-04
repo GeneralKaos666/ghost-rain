@@ -1,0 +1,89 @@
+# frozen_string_literal: true
+
+default_platform(:android)
+
+PACKAGE_NAME = "org.ghostrain"
+ROOT = File.expand_path("..", __dir__)
+METADATA_DIR = ENV["PLAY_METADATA_DIR"] || File.join(ROOT, "fastlane", "metadata", "android")
+LISTING_DIR = File.join(METADATA_DIR, "en-US")
+IMAGE_DIR = File.join(LISTING_DIR, "images")
+BUNDLE_PATH = File.join(ROOT, "app", "build", "outputs", "bundle", "release", "app-release.aab")
+PLAY_TRACKS = %w[internal closed open production].freeze
+
+# Play rejects the listing when the icon or feature graphic has the wrong size,
+# so fail offline with the offending file instead of after an upload.
+def png_dimensions(path)
+  header = File.binread(path, 24)
+  UI.user_error!("#{path} is not a PNG") unless header && header.byteslice(1, 3) == "PNG"
+
+  header.byteslice(16, 8).unpack("NN")
+end
+
+def play_credentials
+  path = ENV["PLAY_SERVICE_ACCOUNT_JSON_FILE"]
+  return File.read(path) if path && !path.empty? && File.file?(path)
+
+  content = ENV["PLAY_SERVICE_ACCOUNT_JSON"]
+  return content if content && !content.strip.empty?
+
+  local = File.join(ROOT, "fastlane", "play-service-account.json")
+  return File.read(local) if File.file?(local)
+
+  UI.user_error!("Play credentials missing: set PLAY_SERVICE_ACCOUNT_JSON_FILE or PLAY_SERVICE_ACCOUNT_JSON")
+end
+
+def validate_listing
+  gradle = File.read(File.join(ROOT, "app", "build.gradle.kts"))
+  code = gradle[/versionCode\s*=\s*(\d+)/, 1].to_i
+  name = gradle[/versionName\s*=\s*"([^"]+)"/, 1]
+  UI.user_error!("versionCode/versionName not found in app/build.gradle.kts") if code.zero? || name.nil?
+
+  changelog = File.join(LISTING_DIR, "changelogs", "#{code}.txt")
+  unless File.file?(changelog) && !File.read(changelog).strip.empty?
+    UI.user_error!("missing changelog #{changelog} for versionCode #{code}")
+  end
+
+  { "icon.png" => [512, 512], "featureGraphic.png" => [1024, 500] }.each do |file, expected|
+    path = File.join(IMAGE_DIR, file)
+    UI.user_error!("missing #{path}") unless File.file?(path)
+
+    actual = png_dimensions(path)
+    UI.user_error!("#{file} is #{actual.join('x')}, expected #{expected.join('x')}") unless actual == expected
+  end
+
+  screenshots = Dir[File.join(IMAGE_DIR, "phoneScreenshots", "*.png")]
+  UI.user_error!("need at least 2 phone screenshots, found #{screenshots.size}") if screenshots.size < 2
+
+  { "title.txt" => 30, "short_description.txt" => 80, "full_description.txt" => 4000 }.each do |file, max|
+    path = File.join(LISTING_DIR, file)
+    UI.user_error!("missing #{path}") unless File.file?(path)
+
+    length = File.read(path).strip.length
+    UI.user_error!("#{file} is #{length} chars, max #{max}") if length > max
+  end
+
+  { code: code, name: name }
+end
+
+platform :android do
+  desc "Validate listing metadata, changelog and graphics without network access"
+  lane :validate do
+    info = validate_listing
+    UI.message("Listing metadata ok for #{info[:name]} (#{info[:code]})")
+  end
+
+  desc "Upload the signed AAB to a Play track"
+  lane :upload do |_options|
+    UI.user_error!("not implemented")
+  end
+
+  desc "Sync the store listing from fastlane metadata"
+  lane :metadata do
+    UI.user_error!("not implemented")
+  end
+
+  desc "Promote the latest release between Play tracks"
+  lane :promote do |_options|
+    UI.user_error!("not implemented")
+  end
+end
