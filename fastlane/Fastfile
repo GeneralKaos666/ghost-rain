@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "lib/promote"
+
 default_platform(:android)
 
 PACKAGE_NAME = "org.ghostrain"
@@ -114,7 +116,19 @@ platform :android do
   end
 
   desc "Promote the latest release between Play tracks"
-  lane :promote do |_options|
-    UI.user_error!("not implemented")
+  lane :promote do |options|
+    from_track = options[:from]
+    to_track = options[:to]
+    if from_track.to_s.empty? || to_track.to_s.empty?
+      UI.user_error!("pass from: and to: track names")
+    end
+
+    Promote.new(
+      package_name: PACKAGE_NAME,
+      credentials: play_credentials,
+      from_track: from_track,
+      to_track: to_track,
+      status: options[:status] || "completed"
+    ).run
   end
 end
