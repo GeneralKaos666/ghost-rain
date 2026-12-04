@@ -84,9 +84,9 @@ a 1024×500 feature graphic before a listing can be reviewed.
 
 | Path | Change |
 | --- | --- |
-| `fastlane/Appfile` | new: `app_identifier("org.ghostrain")`, `json_key_file` from `ENV["PLAY_SERVICE_ACCOUNT_JSON"]` (fallback `fastlane/play-service-account.json`) |
+| `fastlane/Appfile` | new: `app_identifier("org.ghostrain")`; credentials are not a path here because CI passes JSON content |
 | `fastlane/Supplyfile` | new: `package_name "org.ghostrain"`, `track "internal"`, `metadata_path "./fastlane/metadata/android"`, `skip_upload_apk true` |
-| `fastlane/Fastfile` | new: `validate`, `upload`, `metadata`, `promote` lanes |
+| `fastlane/Fastfile` | new: `validate`, `upload`, `metadata`, `promote` lanes; one `play_credentials` helper resolving `PLAY_SERVICE_ACCOUNT_JSON_FILE` (path), then `PLAY_SERVICE_ACCOUNT_JSON` (content), then `fastlane/play-service-account.json` |
 | `fastlane/lib/promote.rb` | new: Play API promotion, no fastlane action required |
 | `Gemfile` | new: `fastlane`, `google-apis-androidpublisher_v3` |
 | `Gemfile.lock` | new: resolved versions from the first `bundle install` |
