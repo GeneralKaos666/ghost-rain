@@ -1,0 +1,131 @@
+# Publishing to Google Play
+
+Ghost Rain is published to Google Play from this repository with fastlane
+`supply` and a small Play API promotion script. Uploads and promotions are
+manual GitHub Actions runs; nothing publishes on push.
+
+## One-time Play Console setup
+
+Complete these steps once. The Play API cannot create an app, pass the Play
+declarations, or perform the first upload.
+
+1. In [Play Console](https://play.google.com/console), create the app with the
+   package name `org.ghostrain`.
+2. Complete every declaration: content rating, data safety, target audience and
+   content, ads, news, and COVID-19 contact tracing.
+3. Enable **Play App Signing** and register the existing release keystore as the
+   upload key. The keystore is the one behind `RELEASE_STORE_FILE`
+   (`ghost-rain.jks`), not the generated `keystore/dev-release.jks` dev key.
+4. Build the first bundle locally with real signing credentials and upload it to
+   the **internal** track by hand in the Play Console:
+
+   ```bash
+   ./gradlew bundleRelease
+   # app/build/outputs/bundle/release/app-release.aab
+   ```
+
+   The upload key enrolled in step 3 is what makes later API uploads match this
+   first one.
+
+## Service account
+
+1. Create a Google Cloud project and enable the **Android Publisher API**.
+2. Create a service account and download its JSON key.
+3. In Play Console → **Users and permissions**, invite the service account email
+   and grant **Release manager** (app-level permission).
+
+The JSON key becomes the `PLAY_SERVICE_ACCOUNT_JSON` GitHub secret.
+
+## Repository secrets
+
+| Secret | Value |
+| --- | --- |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Raw JSON key of the Play service account |
+| `KEYSTORE_B64` | Base64 of the upload keystore (`base64 -w0 ghost-rain.jks`) |
+| `KEYSTORE_STORE_PASSWORD` | Keystore password |
+| `KEYSTORE_KEY_ALIAS` | Upload key alias |
+| `KEYSTORE_KEY_PASSWORD` | Upload key password |
+
+The `KEYSTORE_*` secrets are the same ones `Build signed release APK` already
+uses. Missing any of them fails the `Verify publishing secrets` step.
+
+## Local setup
+
+Publishing locally is optional; CI on Ubuntu is the supported path.
+
+```bash
+# Termux only; the fastlane install is heavy
+pkg install ruby
+bundle install
+
+# Credentials: either a file path or the JSON content
+export PLAY_SERVICE_ACCOUNT_JSON_FILE=/path/to/play-service-account.json
+# or
+export PLAY_SERVICE_ACCOUNT_JSON="$(cat /path/to/play-service-account.json)"
+
+bundle exec fastlane android validate   # offline, no credentials needed
+```
+
+A local `fastlane/play-service-account.json` is also read, and it is gitignored.
+
+## Release procedure
+
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` with the
+   release notes (plain text, Play displays them as-is).
+3. Run **Build signed release APK** (`build.yml`) for the GitHub release.
+4. Run **Play publish** with `mode=upload`, `track=internal`. The workflow builds
+   the AAB, validates the listing, verifies the bundle signature and uploads the
+   bundle with the release notes.
+5. Install from the internal track and verify on a device.
+6. Run **Play publish** with `mode=promote` to move the release to `closed`,
+   `open`, or `production` once you are satisfied.
+
+`Play publish` uses `status=completed` by default, which submits for review on
+closed, open and production tracks. Choose `status=draft` to stage without
+submitting.
+
+To push listing changes (title, descriptions, screenshots, icon, feature
+graphic), run the metadata lane locally or from a shell with credentials:
+
+```bash
+bundle exec fastlane android metadata
+```
+
+## New-account gate
+
+A personal developer account cannot publish to production until a closed test
+runs with the number of testers and the number of days Google requires. As
+observed on 2026-12-03 that is 12 testers for 14 continuous days. The
+internal-first default matches this gate; organization accounts are not subject
+to it.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `Version code N has already been used` | Bump `versionCode`, add the changelog, rebuild |
+| Upload rejected with a certificate error | The AAB was signed by a key Play does not know. Enroll that upload key, or rebuild with the enrolled key; the dev keystore can never upload |
+| `401`/`403` from the Play API | Service account lacks **Release manager**, or the Android Publisher API is not enabled |
+| `missing changelog … for versionCode N` | Add `changelogs/N.txt`; `fastlane android validate` prints the exact path |
+| `icon.png is WxH, expected 512x512` | Regenerate the listing icon (see below) |
+| Promote says the source track has no releases | Upload to that track first; a track with no release cannot be promoted |
+| Bundle signature step fails | `RELEASE_STORE_*` points at a different key than the enrolled upload key |
+
+## Listing graphics
+
+The committed `icon.png` and `featureGraphic.png` are placeholders generated from
+the launcher icon and a wallpaper screenshot. Replace them before the production
+review. Regenerate with:
+
+```bash
+magick app/src/main/res/drawable/ic_launcher.png \
+  -filter Lanczos -resize 512x512! -alpha on \
+  PNG32:fastlane/metadata/android/en-US/images/icon.png
+magick fastlane/metadata/android/en-US/images/phoneScreenshots/01-rain-wallpaper.png \
+  -resize 1024x1820^ -gravity center -crop 1024x500+0+0 +repage \
+  PNG24:fastlane/metadata/android/en-US/images/featureGraphic.png
+```
+
+Play requires the icon at exactly 512×512 (32-bit PNG) and the feature graphic
+at 1024×500.

@@ -59,6 +59,9 @@ aapt2Override=/data/data/com.termux/files/usr/bin/aapt2
 `AAPT2_OVERRIDE` in the environment works too. On other machines, leave both
 unset. See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture and release rules.
 
+Publishing to Google Play is documented in
+[docs/play-publishing.md](docs/play-publishing.md).
+
 ## Setup (in the app)
 
 1. Open **Ghost Rain**, tap **SET GHOST RAIN WALLPAPER**.
