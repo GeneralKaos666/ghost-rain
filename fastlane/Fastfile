@@ -73,13 +73,44 @@ platform :android do
   end
 
   desc "Upload the signed AAB to a Play track"
-  lane :upload do |_options|
-    UI.user_error!("not implemented")
+  lane :upload do |options|
+    track = options[:track] || "internal"
+    status = options[:status] || "completed"
+
+    if track == "production"
+      UI.user_error!("production is only reachable through `fastlane android promote`")
+    end
+    UI.user_error!("unknown track #{track}") unless PLAY_TRACKS.include?(track)
+    unless File.file?(BUNDLE_PATH)
+      UI.user_error!("AAB not found at #{BUNDLE_PATH}; run `./gradlew bundleRelease` first")
+    end
+
+    validate
+
+    supply(
+      package_name: PACKAGE_NAME,
+      json_key: play_credentials,
+      aab: BUNDLE_PATH,
+      track: track,
+      release_status: status,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
   end
 
   desc "Sync the store listing from fastlane metadata"
   lane :metadata do
-    UI.user_error!("not implemented")
+    validate
+
+    supply(
+      package_name: PACKAGE_NAME,
+      json_key: play_credentials,
+      metadata_path: METADATA_DIR,
+      skip_upload_apk: true,
+      skip_upload_aab: true
+    )
   end
 
   desc "Promote the latest release between Play tracks"
