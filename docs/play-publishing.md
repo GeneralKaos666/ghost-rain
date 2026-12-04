@@ -47,7 +47,8 @@ The JSON key becomes the `PLAY_SERVICE_ACCOUNT_JSON` GitHub secret.
 | `KEYSTORE_KEY_PASSWORD` | Upload key password |
 
 The `KEYSTORE_*` secrets are the same ones `Build signed release APK` already
-uses. Missing any of them fails the `Verify publishing secrets` step.
+uses. Missing any of them fails the `Verify publishing secrets` step when
+`mode=upload`; promote runs need only `PLAY_SERVICE_ACCOUNT_JSON`.
 
 ## Local setup
 
@@ -89,7 +90,11 @@ submitting.
 Track IDs follow the Play API: `internal`, `alpha` (closed testing), `beta`
 (open testing) and `production`. A custom closed track keeps its own ID, so add
 it to `PLAY_TRACKS` in `fastlane/Fastfile` and to the workflow choices before
-using it.
+using it. Promotion uses the same `PLAY_TRACKS` list.
+
+The metadata lane reads the current release on `internal` by default, so upload
+the bundle there first (or pass `track:<name>`). It names the listing text,
+screenshots and graphics, not the release notes.
 
 To push listing changes (title, descriptions, screenshots, icon, feature
 graphic), run the metadata lane locally or from a shell with credentials:

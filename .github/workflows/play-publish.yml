@@ -10,11 +10,11 @@ on:
         type: choice
         options: [upload, promote]
       track:
-        description: "target track for mode=upload"
+        description: "target track for mode=upload (production only via mode=promote)"
         required: true
         default: internal
         type: choice
-        options: [internal, alpha, beta, production]
+        options: [internal, alpha, beta]
       from_track:
         description: "source track for mode=promote"
         required: true

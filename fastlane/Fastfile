@@ -42,18 +42,20 @@ def play_credentials
   UI.user_error!("Play credentials missing: set PLAY_SERVICE_ACCOUNT_JSON_FILE or PLAY_SERVICE_ACCOUNT_JSON")
 end
 
-def validate_listing
+def validate_listing(require_changelog: true)
   gradle = File.read(File.join(ROOT, "app", "build.gradle.kts"))
   code = gradle[/versionCode\s*=\s*(\d+)/, 1].to_i
   name = gradle[/versionName\s*=\s*"([^"]+)"/, 1]
   UI.user_error!("versionCode/versionName not found in app/build.gradle.kts") if code.zero? || name.nil?
 
-  changelog = File.join(LISTING_DIR, "changelogs", "#{code}.txt")
-  unless File.file?(changelog) && !File.read(changelog).strip.empty?
-    UI.user_error!("missing changelog #{changelog} for versionCode #{code}")
+  if require_changelog
+    changelog = File.join(LISTING_DIR, "changelogs", "#{code}.txt")
+    unless File.file?(changelog) && !File.read(changelog).strip.empty?
+      UI.user_error!("missing changelog #{changelog} for versionCode #{code}")
+    end
+    notes = File.read(changelog).strip
+    UI.user_error!("#{changelog} is #{notes.length} chars, max 500") if notes.length > 500
   end
-  notes = File.read(changelog).strip
-  UI.user_error!("#{changelog} is #{notes.length} chars, max 500") if notes.length > 500
 
   { "icon.png" => [512, 512], "featureGraphic.png" => [1024, 500] }.each do |file, expected|
     path = File.join(IMAGE_DIR, file)
@@ -115,13 +117,14 @@ platform :android do
   end
 
   desc "Sync the store listing from fastlane metadata"
-  lane :metadata do
-    info = validate_listing
+  lane :metadata do |options|
+    info = validate_listing(require_changelog: false)
 
     supply(
       package_name: PACKAGE_NAME,
       json_key_data: play_credentials,
       metadata_path: METADATA_DIR,
+      track: options[:track] || "internal",
       version_code: info[:code],
       skip_upload_apk: true,
       skip_upload_aab: true,
@@ -142,6 +145,7 @@ platform :android do
       credentials: play_credentials,
       from_track: from_track,
       to_track: to_track,
+      tracks: PLAY_TRACKS,
       status: options[:status] || "completed"
     ).run
   end

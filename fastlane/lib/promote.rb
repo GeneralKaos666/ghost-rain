@@ -10,12 +10,13 @@ class Promote
   VALID_TRACKS = %w[internal alpha beta production].freeze
   SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 
-  def initialize(package_name:, credentials:, from_track:, to_track:, status: "completed")
+  def initialize(package_name:, credentials:, from_track:, to_track:, status: "completed", tracks: VALID_TRACKS)
     @package_name = package_name
     @credentials = credentials
     @from_track = from_track
     @to_track = to_track
     @status = status
+    @tracks = tracks
     validate!
   end
 
@@ -40,8 +41,8 @@ class Promote
   private
 
   def validate!
-    raise ArgumentError, "unknown track #{@from_track}" unless VALID_TRACKS.include?(@from_track)
-    raise ArgumentError, "unknown track #{@to_track}" unless VALID_TRACKS.include?(@to_track)
+    raise ArgumentError, "unknown track #{@from_track}" unless @tracks.include?(@from_track)
+    raise ArgumentError, "unknown track #{@to_track}" unless @tracks.include?(@to_track)
     raise ArgumentError, "from and to tracks must differ" if @from_track == @to_track
     raise ArgumentError, "Play credentials are blank" if @credentials.to_s.strip.empty?
   end
