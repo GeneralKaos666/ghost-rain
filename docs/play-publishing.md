@@ -93,8 +93,9 @@ it to `PLAY_TRACKS` in `fastlane/Fastfile` and to the workflow choices before
 using it. Promotion uses the same `PLAY_TRACKS` list.
 
 The metadata lane reads the current release on `internal` by default, so upload
-the bundle there first (or pass `track:<name>`). It names the listing text,
-screenshots and graphics, not the release notes.
+the bundle there first, or pass a track that already contains the current
+`versionCode`. It updates the listing text, screenshots and graphics, not the
+release notes.
 
 To push listing changes (title, descriptions, screenshots, icon, feature
 graphic), run the metadata lane locally or from a shell with credentials:
