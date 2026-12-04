@@ -24,3 +24,6 @@ kls_database.db
 fastlane/play-service-account.json
 .bundle/
 vendor/bundle/
+/.kotlin/
+fastlane/README.md
+fastlane/report.xml
