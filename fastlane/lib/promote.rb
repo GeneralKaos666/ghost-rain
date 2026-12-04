@@ -7,7 +7,7 @@ require "stringio"
 # Supply can upload a bundle and edit the listing, but it has no promote
 # command. Promotion is a Play API edit that copies a release between tracks.
 class Promote
-  VALID_TRACKS = %w[internal closed open production].freeze
+  VALID_TRACKS = %w[internal alpha beta production].freeze
   SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 
   def initialize(package_name:, credentials:, from_track:, to_track:, status: "completed")
@@ -24,7 +24,7 @@ class Promote
     edit = service.insert_edit(@package_name)
     begin
       release = release_to_promote(service, edit.id)
-      service.update_track(
+      service.update_edit_track(
         @package_name,
         edit.id,
         @to_track,
@@ -56,7 +56,7 @@ class Promote
   end
 
   def release_to_promote(service, edit_id)
-    track = service.get_track(@package_name, edit_id, @from_track)
+    track = service.get_edit_track(@package_name, edit_id, @from_track)
     releases = track.releases || []
     raise "track #{@from_track} has no releases to promote" if releases.empty?
 

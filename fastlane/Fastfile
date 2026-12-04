@@ -10,7 +10,9 @@ METADATA_DIR = ENV["PLAY_METADATA_DIR"] || File.join(ROOT, "fastlane", "metadata
 LISTING_DIR = File.join(METADATA_DIR, "en-US")
 IMAGE_DIR = File.join(LISTING_DIR, "images")
 BUNDLE_PATH = File.join(ROOT, "app", "build", "outputs", "bundle", "release", "app-release.aab")
-PLAY_TRACKS = %w[internal closed open production].freeze
+# Play API track IDs. The console calls alpha "closed testing" and beta
+# "open testing"; custom closed tracks use their own IDs.
+PLAY_TRACKS = %w[internal alpha beta production].freeze
 
 # Play rejects the listing when the icon or feature graphic has the wrong size,
 # so fail offline with the offending file instead of after an upload.
@@ -19,6 +21,12 @@ def png_dimensions(path)
   UI.user_error!("#{path} is not a PNG") unless header && header.byteslice(1, 3) == "PNG"
 
   header.byteslice(16, 8).unpack("NN")
+end
+
+# Play wants the listing icon as a 32-bit PNG: 8-bit depth, RGBA color type.
+def png_32bit?(path)
+  header = File.binread(path, 26)
+  header.byteslice(24, 2).unpack("CC") == [8, 6]
 end
 
 def play_credentials
@@ -44,6 +52,8 @@ def validate_listing
   unless File.file?(changelog) && !File.read(changelog).strip.empty?
     UI.user_error!("missing changelog #{changelog} for versionCode #{code}")
   end
+  notes = File.read(changelog).strip
+  UI.user_error!("#{changelog} is #{notes.length} chars, max 500") if notes.length > 500
 
   { "icon.png" => [512, 512], "featureGraphic.png" => [1024, 500] }.each do |file, expected|
     path = File.join(IMAGE_DIR, file)
@@ -52,6 +62,8 @@ def validate_listing
     actual = png_dimensions(path)
     UI.user_error!("#{file} is #{actual.join('x')}, expected #{expected.join('x')}") unless actual == expected
   end
+  icon = File.join(IMAGE_DIR, "icon.png")
+  UI.user_error!("#{icon} is not a 32-bit PNG") unless png_32bit?(icon)
 
   screenshots = Dir[File.join(IMAGE_DIR, "phoneScreenshots", "*.png")]
   UI.user_error!("need at least 2 phone screenshots, found #{screenshots.size}") if screenshots.size < 2
@@ -91,7 +103,7 @@ platform :android do
 
     supply(
       package_name: PACKAGE_NAME,
-      json_key: play_credentials,
+      json_key_data: play_credentials,
       aab: BUNDLE_PATH,
       track: track,
       release_status: status,
@@ -104,14 +116,16 @@ platform :android do
 
   desc "Sync the store listing from fastlane metadata"
   lane :metadata do
-    validate
+    info = validate_listing
 
     supply(
       package_name: PACKAGE_NAME,
-      json_key: play_credentials,
+      json_key_data: play_credentials,
       metadata_path: METADATA_DIR,
+      version_code: info[:code],
       skip_upload_apk: true,
-      skip_upload_aab: true
+      skip_upload_aab: true,
+      skip_upload_changelogs: true
     )
   end
 

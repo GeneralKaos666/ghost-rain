@@ -181,8 +181,8 @@ committed:
 - `icon.png` — 512×512, upscaled from `app/src/main/res/drawable/ic_launcher.png`
   (192×192). Accepted for internal and closed testing; replace with a real
   512×512 source before the production review.
-- `featureGraphic.png` — 1024×500, composed from a rain wallpaper screenshot
-  with the Ghost Rain title rendered on the black background.
+- `featureGraphic.png` — 1024×500, center-cropped from a rain wallpaper screenshot
+  (no title overlay; the wallpaper itself carries the brand).
 
 The generation command is recorded in `docs/play-publishing.md` so the assets
 can be regenerated when better sources exist. No image tool becomes a build

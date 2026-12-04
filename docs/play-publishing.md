@@ -78,12 +78,18 @@ A local `fastlane/play-service-account.json` is also read, and it is gitignored.
    the AAB, validates the listing, verifies the bundle signature and uploads the
    bundle with the release notes.
 5. Install from the internal track and verify on a device.
-6. Run **Play publish** with `mode=promote` to move the release to `closed`,
-   `open`, or `production` once you are satisfied.
+6. Run **Play publish** with `mode=promote` to move the release to `alpha`
+   (closed testing), `beta` (open testing), or `production` once you are
+   satisfied.
 
 `Play publish` uses `status=completed` by default, which submits for review on
-closed, open and production tracks. Choose `status=draft` to stage without
+alpha, beta and production tracks. Choose `status=draft` to stage without
 submitting.
+
+Track IDs follow the Play API: `internal`, `alpha` (closed testing), `beta`
+(open testing) and `production`. A custom closed track keeps its own ID, so add
+it to `PLAY_TRACKS` in `fastlane/Fastfile` and to the workflow choices before
+using it.
 
 To push listing changes (title, descriptions, screenshots, icon, feature
 graphic), run the metadata lane locally or from a shell with credentials:
