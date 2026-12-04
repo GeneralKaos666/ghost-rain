@@ -29,10 +29,10 @@ and lock screens.
 
 <table>
   <tr>
-    <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/01-rain-wallpaper.png" width="200" alt="Home — live wallpaper status and settings sections"></td>
-    <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/02-hud.png" width="200" alt="HUD — live preview and overlay controls"></td>
-    <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/03-rain-settings.png" width="200" alt="Rain — presets, hue, glyphs"></td>
-    <td><img src="fastlane/metadata/android/en-US/phoneScreenshots/04-xmb-wave.png" width="200" alt="XMB wave — live preview and wave controls"></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-rain-wallpaper.png" width="200" alt="Home — live wallpaper status and settings sections"></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-hud.png" width="200" alt="HUD — live preview and overlay controls"></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-rain-settings.png" width="200" alt="Rain — presets, hue, glyphs"></td>
+    <td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-xmb-wave.png" width="200" alt="XMB wave — live preview and wave controls"></td>
   </tr>
 </table>
 

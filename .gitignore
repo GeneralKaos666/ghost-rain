@@ -21,3 +21,6 @@ gradlew
 my-release-key.jks
 /.worktrees/
 kls_database.db
+fastlane/play-service-account.json
+.bundle/
+vendor/bundle/
