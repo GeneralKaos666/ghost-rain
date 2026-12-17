@@ -8,6 +8,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # CodeQL cannot extract Kotlin 2.5.0 until 2.27.8+ (github/codeql#23167).
+      - dependency-name: "org.jetbrains.kotlin:kotlin-gradle-plugin"
+        versions: [">= 2.5.0"]
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
+        versions: [">= 2.5.0"]
 
   - package-ecosystem: github-actions
     directory: "/"
