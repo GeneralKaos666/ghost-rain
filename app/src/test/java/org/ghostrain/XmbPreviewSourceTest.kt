@@ -40,4 +40,13 @@ class XmbPreviewSourceTest {
         assertTrue(src.contains("MatrixDataStore.removeOnChangeListener(listener)"))
         assertTrue(src.contains("LaunchedEffect(ready, snapshotVersion, prefTick)"))
     }
+
+    @Test fun `preview exposes loading failure and accessible summary`() {
+        assertTrue(src.contains("xmb_preview_loading"))
+        assertTrue(src.contains("xmb_preview_failed_title"))
+        assertTrue(src.contains("xmb_preview_failed_text"))
+        assertTrue(src.contains("contentDescription = summary"))
+        assertTrue(src.contains("stateDescription = stateText"))
+        assertTrue(src.contains("onReceivedError"))
+    }
 }

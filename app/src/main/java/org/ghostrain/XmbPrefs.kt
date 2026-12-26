@@ -218,6 +218,15 @@ object XmbPrefs {
 
     fun resetAll() = MatrixDataStore.putAll(resetEntries())
 
+    /** Snapshot of every value [resetAll] overwrites, for Reset Undo. */
+    fun snapshotEntries(): Map<String, Any> {
+        val entries = LinkedHashMap<String, Any>()
+        entries[KEY_PRESET] = readPreset()
+        entries[KEY_SPEED] = readSpeed()
+        for (param in params) entries[prefKey(param)] = readParam(param)
+        return entries
+    }
+
     /** Whitelisted preset id, or [DEFAULT_PRESET] for `null`/unknown input. */
     fun preset(id: String?): String = PRESET_IDS.firstOrNull { it == id } ?: DEFAULT_PRESET
 

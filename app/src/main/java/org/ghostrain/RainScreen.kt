@@ -3,8 +3,8 @@ package org.ghostrain
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,16 +16,14 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -67,167 +65,153 @@ private fun resetRain() {
 /**
  * RAIN screen: global matrix-rain config. Slider/switch writes go straight to
  * the [MatrixDataStore] snapshot; the tick read in [SettingsScreen] recomposes
- * on any write, so the preview at the top stays in sync.
+ * on any write, so the preview at the top stays in sync. [PreviewSection]
+ * leads the screen with a shared 8dp gutter and section headings.
  */
 @Composable
 internal fun RainSection(
         animating: Boolean,
         // See HudSection: defeats strong skipping so sliders follow drags.
         snapshotVersion: Int,
-        snacks: SnackbarHostState
+        snacks: SnackbarHostState,
+        resetRequested: Boolean,
+        onResetRequestHandled: () -> Unit
 ) {
     var showReset by remember { mutableStateOf(false) }
-    var previewOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // Hoisted: showSnackbar runs in a click lambda, outside composition.
     val resetDoneText = stringResource(R.string.rain_reset_done)
     val undoText = stringResource(R.string.action_undo)
-    val previewState = stringResource(
-            if (previewOpen) R.string.preview_state_shown else R.string.preview_state_hidden
-    )
+
+    LaunchedEffect(resetRequested) {
+        if (resetRequested) {
+            showReset = true
+            onResetRequestHandled()
+        }
+    }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                    stringResource(R.string.preview_heading),
-                    modifier = Modifier.weight(1f)
-            )
-            TextButton(
-                    onClick = { previewOpen = !previewOpen },
-                    modifier = Modifier.semantics { stateDescription = previewState }
-            ) {
-                Text(
-                        stringResource(
-                                if (previewOpen) R.string.preview_hide
-                                else R.string.preview_show
-                        )
-                )
-            }
-        }
-        if (previewOpen) {
+        PreviewSection {
             PreviewBridge(
                     animating = animating,
                     snapshotVersion = snapshotVersion,
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    modifier = Modifier.fillMaxSize()
             )
-            Spacer(modifier = Modifier.height(8.dp))
         }
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
-        DetailHeader(
-                title = stringResource(R.string.rain_title),
-                resetDescription = stringResource(R.string.rain_reset_description),
-                onReset = { showReset = true }
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(stringResource(R.string.rain_preset_heading))
-        val hue = MatrixDataStore.getInt("rainHue", RainPrefs.intDefault("rainHue"))
-        val shimmer = MatrixDataStore.getInt("shimmer", RainPrefs.intDefault("shimmer"))
-        val presetLabels = RAIN_PRESETS.map { (nameRes, presetHue, presetShimmer) ->
-            Triple(stringResource(nameRes), presetHue, presetShimmer)
-        }
-        ActionGroup {
-            for ((label, presetHue, presetShimmer) in presetLabels) {
-                toggleableItem(
-                        checked = hue == presetHue && shimmer == presetShimmer,
-                        label = label,
-                        onCheckedChange = { on ->
-                            if (on) {
-                                MatrixDataStore.putInt("rainHue", presetHue)
-                                MatrixDataStore.putInt("shimmer", presetShimmer)
-                            }
-                        },
-                        weight = 1f
-                )
+            SectionHeading(stringResource(R.string.rain_preset_heading))
+            Text(
+                    stringResource(R.string.rain_preset_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            val hue = MatrixDataStore.getInt("rainHue", RainPrefs.intDefault("rainHue"))
+            val shimmer = MatrixDataStore.getInt("shimmer", RainPrefs.intDefault("shimmer"))
+            val presetLabels = RAIN_PRESETS.map { (nameRes, presetHue, presetShimmer) ->
+                Triple(stringResource(nameRes), presetHue, presetShimmer)
             }
-        }
+            ActionGroup {
+                for ((label, presetHue, presetShimmer) in presetLabels) {
+                    toggleableItem(
+                            checked = hue == presetHue && shimmer == presetShimmer,
+                            label = label,
+                            onCheckedChange = { on ->
+                                if (on) {
+                                    MatrixDataStore.putInt("rainHue", presetHue)
+                                    MatrixDataStore.putInt("shimmer", presetShimmer)
+                                }
+                            },
+                            weight = 1f
+                    )
+                }
+            }
 
-        HudSlider(
-                label = stringResource(R.string.rain_shimmer),
-                value = shimmer,
-                min = RainPrefs.SHIMMER_MIN,
-                max = RainPrefs.SHIMMER_MAX,
-                suffix = "%",
-                onValue = {
-                    MatrixDataStore.putInt("shimmer", it)
-                }
-        )
-        HudSlider(
-                label = stringResource(R.string.rain_speed),
-                value = MatrixDataStore.getInt("rainSpeed", RainPrefs.intDefault("rainSpeed")),
-                min = RainPrefs.SPEED_MIN,
-                max = RainPrefs.SPEED_MAX,
-                suffix = "%",
-                onValue = {
-                    MatrixDataStore.putInt("rainSpeed", it)
-                }
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(stringResource(R.string.rain_hue_value, hue))
-        HueBar(
-                hue = hue,
-                onHue = {
-                    MatrixDataStore.putInt("rainHue", it)
-                },
-                modifier = Modifier.fillMaxWidth()
-        )
-
-        HudSlider(
-                label = stringResource(R.string.rain_font_size),
-                value = MatrixDataStore.getInt("rainFontSize", RainPrefs.intDefault("rainFontSize")),
-                min = RainPrefs.FONT_MIN,
-                max = RainPrefs.FONT_MAX,
-                suffix = "%",
-                onValue = {
-                    MatrixDataStore.putInt("rainFontSize", it)
-                }
-        )
-        HudSlider(
-                label = stringResource(R.string.rain_min_len),
-                value = MatrixDataStore.getInt("rainMinLen", RainPrefs.intDefault("rainMinLen")),
-                min = RainPrefs.LEN_MIN,
-                max = RainPrefs.LEN_MAX,
-                suffix = "",
-                onValue = {
-                    MatrixDataStore.putInt("rainMinLen", it)
-                }
-        )
-        HudSlider(
-                label = stringResource(R.string.rain_max_len),
-                value = MatrixDataStore.getInt("rainMaxLen", RainPrefs.intDefault("rainMaxLen")),
-                min = RainPrefs.LEN_MIN,
-                max = RainPrefs.LEN_MAX,
-                suffix = "",
-                onValue = {
-                    MatrixDataStore.putInt("rainMaxLen", it)
-                }
-        )
-        HudSlider(
-                label = stringResource(R.string.rain_fps),
-                value = MatrixDataStore.getInt("rainFps", RainPrefs.intDefault("rainFps")),
-                min = RainPrefs.FPS_MIN,
-                max = RainPrefs.FPS_MAX,
-                suffix = " fps",
-                onValue = {
-                    MatrixDataStore.putInt("rainFps", it)
-                }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(stringResource(R.string.rain_glyph_heading))
-        for (key in RainPrefs.glyphKeys) {
-            SwitchRow(
-                    label = stringResource(glyphLabelRes(key)),
-                    checked = MatrixDataStore.getBoolean(key, true),
-                    onCheckedChange = {
-                        MatrixDataStore.putBoolean(key, it)
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeading(stringResource(R.string.rain_color_heading))
+            Text(stringResource(R.string.rain_hue_value, hue))
+            HueBar(
+                    hue = hue,
+                    onHue = {
+                        MatrixDataStore.putInt("rainHue", it)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+            )
+            HudSlider(
+                    label = stringResource(R.string.rain_shimmer),
+                    value = shimmer,
+                    min = RainPrefs.SHIMMER_MIN,
+                    max = RainPrefs.SHIMMER_MAX,
+                    suffix = "%",
+                    onValue = {
+                        MatrixDataStore.putInt("shimmer", it)
                     }
             )
-        }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeading(stringResource(R.string.rain_motion_heading))
+            HudSlider(
+                    label = stringResource(R.string.rain_speed),
+                    value = MatrixDataStore.getInt("rainSpeed", RainPrefs.intDefault("rainSpeed")),
+                    min = RainPrefs.SPEED_MIN,
+                    max = RainPrefs.SPEED_MAX,
+                    suffix = "%",
+                    onValue = {
+                        MatrixDataStore.putInt("rainSpeed", it)
+                    }
+            )
+            HudSlider(
+                    label = stringResource(R.string.rain_font_size),
+                    value = MatrixDataStore.getInt("rainFontSize", RainPrefs.intDefault("rainFontSize")),
+                    min = RainPrefs.FONT_MIN,
+                    max = RainPrefs.FONT_MAX,
+                    suffix = "%",
+                    onValue = {
+                        MatrixDataStore.putInt("rainFontSize", it)
+                    }
+            )
+            HudSlider(
+                    label = stringResource(R.string.rain_min_len),
+                    value = MatrixDataStore.getInt("rainMinLen", RainPrefs.intDefault("rainMinLen")),
+                    min = RainPrefs.LEN_MIN,
+                    max = RainPrefs.LEN_MAX,
+                    suffix = "",
+                    onValue = {
+                        MatrixDataStore.putInt("rainMinLen", it)
+                    }
+            )
+            HudSlider(
+                    label = stringResource(R.string.rain_max_len),
+                    value = MatrixDataStore.getInt("rainMaxLen", RainPrefs.intDefault("rainMaxLen")),
+                    min = RainPrefs.LEN_MIN,
+                    max = RainPrefs.LEN_MAX,
+                    suffix = "",
+                    onValue = {
+                        MatrixDataStore.putInt("rainMaxLen", it)
+                    }
+            )
+            HudSlider(
+                    label = stringResource(R.string.rain_fps),
+                    value = MatrixDataStore.getInt("rainFps", RainPrefs.intDefault("rainFps")),
+                    min = RainPrefs.FPS_MIN,
+                    max = RainPrefs.FPS_MAX,
+                    suffix = " fps",
+                    onValue = {
+                        MatrixDataStore.putInt("rainFps", it)
+                    }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeading(stringResource(R.string.rain_glyph_heading))
+            for (key in RainPrefs.glyphKeys) {
+                SwitchRow(
+                        label = stringResource(glyphLabelRes(key)),
+                        checked = MatrixDataStore.getBoolean(key, true),
+                        onCheckedChange = {
+                            MatrixDataStore.putBoolean(key, it)
+                        }
+                )
+            }
         }
     }
 

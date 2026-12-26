@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T20:19:00-08:00",
+  "title": "Design System: Ghost Rain",
+  "extensions": {
+    "colorMeta": {
+      "void-black": {
+        "role": "neutral",
+        "displayName": "Void Black",
+        "canonical": "#000000",
+        "tonalRamp": ["#262626", "#424242", "#5E5E5E", "#7A7A7A", "#969696", "#B2B2B2", "#D1D1D1", "#F0F0F0"]
+      },
+      "phosphor-green": {
+        "role": "primary",
+        "displayName": "Phosphor Green",
+        "canonical": "#00FF66",
+        "tonalRamp": ["#193426", "#1E6741", "#18A55B", "#0CE976", "#2EFF92", "#6AFBAF", "#ACF6CF", "#E7F8EF"]
+      },
+      "phosphor-panel": {
+        "role": "neutral",
+        "displayName": "HUD Panel Legacy",
+        "canonical": "#C8000A00",
+        "tonalRamp": ["#193426", "#1E6741", "#18A55B", "#0CE976", "#2EFF92", "#6AFBAF", "#ACF6CF", "#E7F8EF"]
+      },
+      "phosphor-preview-panel": {
+        "role": "neutral",
+        "displayName": "HUD Panel Preview",
+        "canonical": "#3300FF66",
+        "tonalRamp": ["#193426", "#1E6741", "#18A55B", "#0CE976", "#2EFF92", "#6AFBAF", "#ACF6CF", "#E7F8EF"]
+      },
+      "xmb-original-tint": {
+        "role": "secondary",
+        "displayName": "XMB Original Tint",
+        "canonical": "#2559B3",
+        "tonalRamp": ["#1C2331", "#253B5F", "#264F96", "#2363D2", "#4480E9", "#79A3EC", "#B4C9EE", "#E9EEF6"]
+      },
+      "xmb-ocean-night": {
+        "role": "secondary",
+        "displayName": "XMB Ocean Night",
+        "canonical": "#149FB0",
+        "tonalRamp": ["#1A3032", "#225C63", "#208F9D", "#19C7DC", "#3ADFF3", "#72E5F3", "#B1EBF2", "#E8F6F7"]
+      }
+    },
+    "typographyMeta": {
+      "headline-small": { "displayName": "Headline Small", "purpose": "Trailing chevron in main-menu navigation rows." },
+      "title-medium": { "displayName": "Title Medium", "purpose": "Detail headers, Setup heading, Backup heading." },
+      "title-small": { "displayName": "Title Small", "purpose": "Engine card titles and XMB group labels." },
+      "body-large": { "displayName": "Body Large", "purpose": "List item titles, switch labels, picker row labels." },
+      "body-medium": { "displayName": "Body Medium", "purpose": "Default text in sliders, rows, and section labels." },
+      "body-small": { "displayName": "Body Small", "purpose": "Supporting text, hints, privacy subtitle." },
+      "label-medium": { "displayName": "Label Medium", "purpose": "Compact Material control labels." },
+      "label-large": { "displayName": "Label Large", "purpose": "Button and primary control labels." },
+      "hud-readout": { "displayName": "HUD Readout", "purpose": "Wallpaper and preview HUD lines in VT323." },
+      "rain-glyph": { "displayName": "Rain Glyph", "purpose": "Digital-rain glyphs in monospace; never VT323." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "expressive-scheme", "value": "MotionScheme.expressive()", "purpose": "Theme-level Material 3 Expressive shape and motion behavior." },
+      { "name": "slider-label-pop", "value": "spring(Spring.StiffnessMedium): scale 1 → 1.12 while pressed", "purpose": "Integer slider label feedback; skipped when animationsReduced." },
+      { "name": "hue-thumb-swell", "value": "spring(Spring.StiffnessMedium): scale 1 → 1.35 while pressed", "purpose": "HueBar thumb press feedback; skipped when animationsReduced." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "width < 600dp; full-width content" },
+      { "name": "medium", "value": "600dp → 839dp; content capped at 600dp and centered" },
+      { "name": "expanded", "value": "width >= 840dp; content capped at 720dp and centered" }
+    ],
+    "direction": {
+      "northStar": "Phosphor Console",
+      "previewLift": "Confirmed direction only: live preview cards are the intended single lifted shadow/glass layer; no concrete tokens implemented yet."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "description": "Full-width filled Material 3 button for engine wallpaper actions. Dynamic Material You roles are illustrated with the shipped green sample; real apps resolve primary/onPrimary from the system scheme.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Set Ghost Rain wallpaper</button>",
+      "css": ".ds-btn-primary { display: block; width: 100%; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 999px; background: #02E600; color: #002300; font: 500 14px/20px Roboto, system-ui, sans-serif; cursor: pointer; transition: background .2s ease, box-shadow .2s ease, transform .12s ease; } .ds-btn-primary:hover { background: #39F53A; } .ds-btn-primary:focus-visible { outline: 2px solid #00FF66; outline-offset: 2px; } .ds-btn-primary:active { transform: scale(.98); background: #01C800; } .ds-btn-primary:disabled { opacity: .38; cursor: default; transform: none; }"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "description": "Low-emphasis reset, preview toggle, and dialog action. Destructive dialog confirms swap text color to Material error.",
+      "html": "<button class=\"ds-btn-text\" type=\"button\">Reset</button>",
+      "css": ".ds-btn-text { min-height: 48px; padding: 10px 12px; border: 0; border-radius: 999px; background: transparent; color: #02E600; font: 500 14px/20px Roboto, system-ui, sans-serif; cursor: pointer; transition: background .2s ease; } .ds-btn-text:hover { background: rgba(2, 230, 0, .08); } .ds-btn-text:focus-visible { outline: 2px solid #02E600; outline-offset: 2px; } .ds-btn-text:active { background: rgba(2, 230, 0, .16); } .ds-btn-text:disabled { opacity: .38; cursor: default; }"
+    },
+    {
+      "name": "Action Group",
+      "kind": "custom",
+      "description": "Material ButtonGroup row for layout actions, backup actions, and Rain presets; items share width and overflow into a menu instead of clipping. Delete disables without a loaded layout.",
+      "html": "<div class=\"ds-action-group\" role=\"group\" aria-label=\"Layout actions\"><button class=\"ds-action\" type=\"button\">New</button><button class=\"ds-action\" type=\"button\">Save as…</button><button class=\"ds-action\" type=\"button\" disabled>Delete</button></div>",
+      "css": ".ds-action-group { display: flex; width: 100%; gap: 4px; } .ds-action { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 12px 16px; border: 0; border-radius: 999px; background: #02E600; color: #002300; font: 500 14px/20px Roboto, system-ui, sans-serif; cursor: pointer; transition: background .2s ease, transform .12s ease; } .ds-action:hover { background: #39F53A; } .ds-action:focus-visible { outline: 2px solid #00FF66; outline-offset: 2px; } .ds-action:active { transform: scale(.98); background: #01C800; } .ds-action:disabled { background: #2F372C; color: #7E877C; cursor: default; transform: none; }"
+    },
+    {
+      "name": "Switch Row",
+      "kind": "input",
+      "description": "Whole-row toggle with 48dp minimum height, Body Large label, optional Body Small supporting line, and stock Material switch. Redaction switches open a warning dialog before turning off.",
+      "html": "<label class=\"ds-switch-row\"><span class=\"ds-switch-copy\"><span class=\"ds-switch-title\">Match system color</span><span class=\"ds-switch-support\">Off = classic green HUD</span></span><input class=\"ds-switch-input\" type=\"checkbox\" role=\"switch\" checked><span class=\"ds-switch-track\" aria-hidden=\"true\"><span class=\"ds-switch-thumb\"></span></span></label>",
+      "css": ".ds-switch-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px; padding: 4px 0; cursor: pointer; } .ds-switch-copy { display: flex; flex-direction: column; gap: 2px; } .ds-switch-title { color: #E2E8DF; font: 400 16px/24px Roboto, system-ui, sans-serif; } .ds-switch-support { color: #BFC9BB; font: 400 12px/16px Roboto, system-ui, sans-serif; } .ds-switch-input { position: absolute; opacity: 0; width: 1px; height: 1px; } .ds-switch-track { position: relative; flex: none; width: 52px; height: 32px; border-radius: 999px; background: #2F372C; border: 2px solid #8A9386; transition: background .2s ease, border-color .2s ease; } .ds-switch-thumb { position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: #8A9386; transition: transform .2s ease, background .2s ease; } .ds-switch-input:checked + .ds-switch-track { background: #02E600; border-color: #02E600; } .ds-switch-input:checked + .ds-switch-track .ds-switch-thumb { top: 2px; width: 24px; height: 24px; transform: translateX(20px); background: #002300; } .ds-switch-input:focus-visible + .ds-switch-track { outline: 2px solid #00FF66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Slider Row",
+      "kind": "input",
+      "description": "Integer and float tuning sliders with a live Label: value line and stock Material track. The label pops to 1.12x on press unless system animations are off.",
+      "html": "<div class=\"ds-slider-row\"><label class=\"ds-slider-label\" for=\"ds-slider\">Rain speed: 100%</label><div class=\"ds-slider-control\"><input id=\"ds-slider\" type=\"range\" min=\"25\" max=\"200\" value=\"100\" aria-label=\"Rain speed\"></div></div>",
+      "css": ".ds-slider-row { display: flex; flex-direction: column; gap: 4px; width: 100%; } .ds-slider-label { color: #E2E8DF; font: 400 14px/20px Roboto, system-ui, sans-serif; } .ds-slider-control { display: flex; align-items: center; height: 48px; } .ds-slider-control input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; border-radius: 999px; background: linear-gradient(to right, #02E600 0 44%, #3C4539 44% 100%); outline: none; cursor: pointer; } .ds-slider-control input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 44px; border: 0; border-radius: 999px; background: #02E600; cursor: pointer; } .ds-slider-control input[type=range]::-moz-range-thumb { width: 4px; height: 44px; border: 0; border-radius: 999px; background: #02E600; cursor: pointer; } .ds-slider-control input[type=range]:focus-visible { outline: 2px solid #00FF66; outline-offset: 4px; }"
+    },
+    {
+      "name": "Picker Row",
+      "kind": "input",
+      "description": "Single-select radio row for layout loading and XMB presets. Selected row clips to Material medium shape with secondaryContainer fill; minimum 48dp height.",
+      "html": "<label class=\"ds-picker-row\"><input class=\"ds-picker-input\" type=\"radio\" name=\"ds-preset\" checked><span class=\"ds-radio\" aria-hidden=\"true\"></span><span class=\"ds-picker-copy\"><span class=\"ds-picker-title\">Ocean night</span><span class=\"ds-picker-support\">Default XMB preset</span></span></label>",
+      "css": ".ds-picker-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 4px 12px; border-radius: 12px; cursor: pointer; } .ds-picker-row:has(.ds-picker-input:checked) { background: rgba(2, 230, 0, .16); } .ds-picker-row:hover { background: rgba(255, 255, 255, .06); } .ds-picker-row:has(.ds-picker-input:checked):hover { background: rgba(2, 230, 0, .2); } .ds-picker-input { position: absolute; opacity: 0; width: 1px; height: 1px; } .ds-radio { position: relative; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #BFC9BB; } .ds-picker-input:checked + .ds-radio { border-color: #02E600; } .ds-picker-input:checked + .ds-radio::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #02E600; } .ds-picker-input:focus-visible + .ds-radio { outline: 2px solid #00FF66; outline-offset: 2px; } .ds-picker-copy { display: flex; flex-direction: column; } .ds-picker-title { color: #E2E8DF; font: 400 16px/24px Roboto, system-ui, sans-serif; } .ds-picker-support { color: #BFC9BB; font: 400 12px/16px Roboto, system-ui, sans-serif; }"
+    },
+    {
+      "name": "Navigation Row",
+      "kind": "nav",
+      "description": "Main-menu destination row: title, supporting line, trailing chevron, 64dp minimum height, no card wrapper.",
+      "html": "<a class=\"ds-nav-row\" href=\"#\"><span class=\"ds-nav-copy\"><span class=\"ds-nav-title\">HUD</span><span class=\"ds-nav-subtitle\">Overlay, elements, position, color</span></span><span class=\"ds-nav-chevron\" aria-hidden=\"true\">›</span></a>",
+      "css": ".ds-nav-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 64px; padding: 12px 8px; color: #E2E8DF; text-decoration: none; transition: background .2s ease; } .ds-nav-row:hover { background: rgba(255, 255, 255, .06); } .ds-nav-row:focus-visible { outline: 2px solid #00FF66; outline-offset: -2px; } .ds-nav-row:active { background: rgba(255, 255, 255, .1); } .ds-nav-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ds-nav-title { color: #E2E8DF; font: 400 16px/24px Roboto, system-ui, sans-serif; } .ds-nav-subtitle { color: #BFC9BB; font: 400 12px/16px Roboto, system-ui, sans-serif; } .ds-nav-chevron { color: #BFC9BB; font: 400 24px/32px Roboto, system-ui, sans-serif; }"
+    },
+    {
+      "name": "Preview Card",
+      "kind": "card",
+      "description": "Signature live preview card: flat tonal Material Card today, 400dp tall in app, with pure-black canvas, monospace rain glyphs, and the legacy preview HUD (0x3300FF66 fill, 1dp #00FF66 stroke, VT323 text). Confirmed future direction lifts only preview cards with shadow/glass once tokens exist. Shown shorter for panel rendering.",
+      "html": "<div class=\"ds-preview-card\"><div class=\"ds-preview-caption\">HUD preview · live</div><div class=\"ds-preview-surface\"><div class=\"ds-rain\" aria-hidden=\"true\"><span>ハ ケ 7 V モ $ ア ケ ト 9 ツ エ ヲ キ</span><span>7 1 モ F ノ テ 0 ル エ メ ヌ ネ ミ</span><span>ツ オ 0 ノ N ア ミ ス 1 カ ム ヨ サ</span><span>V モ ク ノ K ク ソ ナ ラ カ セ タ チ</span><span>ナ K リ ュ テ ネ ア リ ミ セ チ レ ソ</span></div><div class=\"ds-hud-panel\" role=\"img\" aria-label=\"Legacy HUD preview: KEEP//HUD, RAM 62 percent, DISK 92 of 128 GB, BAT 84 percent, CPU 18 percent, NET 192.168.7.127 Wi-Fi HomeNet, UP 3d 04:12\"><div>KEEP//HUD</div><div>RAM&nbsp;&nbsp;[####····]&nbsp;62%</div><div>DISK&nbsp;[######··]&nbsp;92/128G</div><div>BAT&nbsp;&nbsp;[#######·]&nbsp;84%&nbsp;+</div><div>CPU&nbsp;&nbsp;[##······]&nbsp;18%</div><div>NET&nbsp;&nbsp;192.168.7.127&nbsp;Wi-Fi&nbsp;HomeNet</div><div>UP&nbsp;&nbsp;&nbsp;3d&nbsp;04:12</div></div></div></div>",
+      "css": ".ds-preview-card { width: 100%; overflow: hidden; border-radius: 12px; background: #0E150C; color: #E2E8DF; } .ds-preview-caption { padding: 10px 12px; color: #BFC9BB; font: 400 12px/16px Roboto, system-ui, sans-serif; } .ds-preview-surface { position: relative; height: 260px; overflow: hidden; background: #000000; } .ds-rain { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-around; padding: 8px 10px; color: #00FF66; font: 16px/20px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 4px; opacity: .72; user-select: none; } .ds-rain span:nth-child(odd) { opacity: .55; } .ds-hud-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 63%; padding: 8px 12px; box-sizing: border-box; border: 1px solid #00FF66; background: rgba(0, 255, 102, .2); color: #00FF66; font: 20px/1.35 VT323, ui-monospace, monospace; text-align: center; white-space: nowrap; }"
+    },
+    {
+      "name": "Hue Bar",
+      "kind": "input",
+      "description": "Signature Rain hue picker: 48dp tall, 18dp rounded gradient bar with 4dp corners, circular surface thumb (10dp radius) outlined in onSurface, inner selected-hue dot. Thumb swells to 1.35x while pressed unless reduced motion.",
+      "html": "<div class=\"ds-hue-bar\" role=\"slider\" aria-label=\"Rain color hue\" aria-valuemin=\"0\" aria-valuemax=\"360\" aria-valuenow=\"120\" tabindex=\"0\"><div class=\"ds-hue-track\"><span class=\"ds-hue-thumb\"><span class=\"ds-hue-dot\"></span></span></div></div>",
+      "css": ".ds-hue-bar { display: flex; align-items: center; width: 100%; height: 48px; padding: 0 13px; box-sizing: border-box; border-radius: 8px; } .ds-hue-bar:focus-visible { outline: 2px solid #00FF66; outline-offset: 2px; } .ds-hue-track { position: relative; width: 100%; height: 18px; border-radius: 4px; border: .5px solid rgba(191, 201, 187, .7); box-sizing: border-box; background: linear-gradient(to right, #FF0000 0%, #FFFF00 16.7%, #00FF00 33.3%, #00FFFF 50%, #0000FF 66.7%, #FF00FF 83.3%, #FF0000 100%); } .ds-hue-thumb { position: absolute; top: 50%; left: 33.3%; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid #E2E8DF; background: #0E150C; transform: translate(-50%, -50%); transition: transform .2s ease; } .ds-hue-bar:hover .ds-hue-thumb, .ds-hue-bar:focus-visible .ds-hue-thumb, .ds-hue-bar:active .ds-hue-thumb { transform: translate(-50%, -50%) scale(1.35); } .ds-hue-dot { display: block; width: 9px; height: 9px; border-radius: 50%; background: #00FF00; }"
+    },
+    {
+      "name": "XMB Tint Picker",
+      "kind": "input",
+      "description": "Signature Original-preset tint control: header with 32dp circular RGB swatch, full-width 160dp hue/value pad (horizontal hue gradient, vertical transparent-to-black overlay), circular surface thumb with 2dp onSurface outline, and snapped saturation slider.",
+      "html": "<div class=\"ds-xmb-tint\"><div class=\"ds-tint-header\"><span>Tint</span><span class=\"ds-tint-swatch\" style=\"background: rgb(37, 89, 179)\" aria-hidden=\"true\"></span></div><div class=\"ds-tint-pad\" role=\"slider\" aria-label=\"Tint hue and brightness\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"35\" tabindex=\"0\"><span class=\"ds-tint-thumb\" style=\"left: 40%; top: 35%\"></span></div><div class=\"ds-tint-slider\"><label class=\"ds-tint-label\" for=\"ds-tint-sat\">Saturation: 0.80</label><div class=\"ds-tint-range\"><input id=\"ds-tint-sat\" type=\"range\" min=\"0\" max=\"100\" value=\"80\" aria-label=\"Saturation\"></div></div></div>",
+      "css": ".ds-xmb-tint { display: flex; flex-direction: column; width: 100%; } .ds-tint-header { display: flex; align-items: center; justify-content: space-between; color: #E2E8DF; font: 400 14px/20px Roboto, system-ui, sans-serif; } .ds-tint-swatch { display: block; width: 32px; height: 32px; border-radius: 50%; } .ds-tint-pad { position: relative; width: 100%; height: 160px; margin: 8px 0; overflow: hidden; background: linear-gradient(to right, #FF0000 0%, #FFFF00 16.7%, #00FF00 33.3%, #00FFFF 50%, #0000FF 66.7%, #FF00FF 83.3%, #FF0000 100%); } .ds-tint-pad::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000000); } .ds-tint-pad:focus-visible { outline: 2px solid #00FF66; outline-offset: 2px; } .ds-tint-thumb { position: absolute; z-index: 1; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid #E2E8DF; background: #0E150C; transform: translate(-50%, -50%); } .ds-tint-slider { display: flex; flex-direction: column; gap: 4px; } .ds-tint-label { color: #E2E8DF; font: 400 14px/20px Roboto, system-ui, sans-serif; } .ds-tint-range { display: flex; align-items: center; height: 48px; } .ds-tint-range input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; border-radius: 999px; background: linear-gradient(to right, #02E600 0 80%, #3C4539 80% 100%); outline: none; cursor: pointer; } .ds-tint-range input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 44px; border: 0; border-radius: 999px; background: #02E600; cursor: pointer; } .ds-tint-range input[type=range]::-moz-range-thumb { width: 4px; height: 44px; border: 0; border-radius: 999px; background: #02E600; cursor: pointer; } .ds-tint-range input[type=range]:focus-visible { outline: 2px solid #00FF66; outline-offset: 4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Phosphor Console",
+    "overview": "Ghost Rain puts a live phosphor instrument on a pure-black surface, then wraps it in calm Material You controls. The wallpaper is the performance: monospace rain columns and a VT323 readout glow against `#000000`, while the settings app stays a quiet control room that never shades the preview. Mood: tactile phosphor, quietly expressive, live. Controls should feel responsive under a finger without turning into decoration.\n\nThis is an operating tool for people who tune wallpapers. Material 3 Expressive supplies the structure, shape, and spring motion; the product palette supplies the black canvas, electric phosphor green, and wallpaper-derived accent. Dynamic Material You color belongs to app chrome and opted-in HUD accents, never to the black wallpaper ground.\n\nReject arcade-cyberpunk clutter: no neon gradient text, fake HUD noise, glitch decoration, or enterprise analytics glass. The system was confirmed as \"Phosphor Console\" with a \"Tactile phosphor, no neon clutter\" voice and \"Phosphor on Void\" color character. Confirmed depth direction is **Lifted preview panels**: preview cards are the intended single lifted layer (subtle shadow and/or translucent surround); settings list cards stay tonal. Current Compose code is still flat stock Material 3, so concrete lift tokens remain to be defined before rollout.",
+    "keyCharacteristics": [
+      "Pure-black `#000000` canvas for Rain and XMB waves; previews share the same pixels as the wallpaper.",
+      "Phosphor green `#00FF66` legacy HUD on a translucent dark panel; Material You dynamic colors only when \"Match system color\" is on.",
+      "VT323 for HUD readouts, monospace for rain glyphs, Material 3 Roboto roles for Compose UI chrome.",
+      "Expressive but stock Material 3 components: button groups, switches, sliders, dialog pickers, cards, snackbars; no custom chrome icons or decorative illustration.",
+      "Single-column, compact settings with 8dp gutters, capped at 600dp (medium) and 720dp (expanded); 400dp live previews lead detail screens.",
+      "Tactile motion limited to two touches: slider label pop (1.12×) and hue thumb swell (1.35×), both skipped when system animations are disabled."
+    ],
+    "rules": [
+      { "name": "The Void First Rule", "body": "Wallpaper and preview backgrounds stay `#000000`; glyphs, wave, and HUD provide all color. Never tint the canvas with a gradient or photo.", "section": "colors" },
+      { "name": "The Phosphor Legacy Rule", "body": "With \"Match system color\" off, HUD output must stay byte-identical to the legacy pair: `#00FF66` text and `#C8000A00` panel. Dynamic Material You HUD is an opt-in layer, not a replacement.", "section": "colors" },
+      { "name": "The Dynamic Chrome Rule", "body": "Settings chrome uses Material 3 color roles from the user's system scheme (light/dark). Only wallpaper-side legacy colors, HUD panel fills, and XMB accent picks are explicit.", "section": "colors" },
+      { "name": "The Readout / Glyph Split Rule", "body": "VT323 is for HUD readouts in the engine, preview, and Compose preview only; rain glyphs stay monospace; Compose UI stays in Material 3 Roboto roles. Do not cross-apply.", "section": "typography" },
+      { "name": "The Preview Lift Rule", "body": "Only live preview panels may rise above the tonal plane. Settings cards and rows stay flat; do not add drop shadows or glass to rows for decoration.", "section": "elevation" },
+      { "name": "The Canvas Stacks Rule", "body": "On the wallpaper, stacking order is fixed: Void Black canvas → rain/wave → translucent HUD panel → readout. Never put an opaque panel behind the HUD or draw HUD text under rain glyphs.", "section": "elevation" },
+      { "name": "The Square Readout Rule", "body": "The HUD readout panel stays square-cornered on the wallpaper and its preview. Reserve rounded shapes for app chrome and touch handles.", "section": "shapes" },
+      { "name": "The Thumb Is the Handle Rule", "body": "Direct-manipulation color controls show selection on a circular surface thumb with `onSurface` outline and an inner color cue; the touch area extends beyond the visual thumb to at least 48dp where the control is a bar.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do use stock Material 3 Expressive components and `MaterialTheme.colorScheme` roles for settings chrome; let Material You supply primary/surface roles.",
+      "Do keep wallpaper and preview canvases pure black `#000000`; render rain glyphs in monospace and HUD readouts in VT323.",
+      "Do preserve the legacy HUD values exactly when dynamic HUD is off: `#00FF66` text and `#C8000A00` panel; legacy preview keeps `#3300FF66` fill plus 1dp phosphor stroke.",
+      "Do honor `animationsReduced`: skip the 1.12× slider-label spring and 1.35× hue-thumb swell when system animator scale is 0.",
+      "Do keep 48dp minimum touch height, 8dp gutters, 400dp preview height, and 600dp/720dp content caps.",
+      "Do keep HUD panels square and centered with the shared `HudLayout` geometry and `textSize` formula so engine and preview match.",
+      "Do confirm risky redaction changes with an `AlertDialog` whose destructive action uses `colorScheme.error`.",
+      "Do keep previews as the only candidate for future shadow/glass lift; keep Settings cards flat tonal."
+    ],
+    "donts": [
+      "Don't add neon gradient text, glitch decoration, arcade chrome, fake HUD noise, or glassmorphism to settings cards and rows.",
+      "Don't use VT323 in Compose UI chrome or in rain glyph rendering; don't use Roboto for wallpaper HUD readout.",
+      "Don't hardcode fixed colors in standard Compose controls; dynamic Material You is the source for app chrome.",
+      "Don't use Material 3 Slider value-based thumb/track slots (experimental/deprecated with internal opt-in here); keep stock Slider and animate the separate label/thumb.",
+      "Don't round the HUD panel, blur the rain, or put an opaque bar behind HUD text.",
+      "Don't replace plain scrollable detail Columns with lazy lists; the live previews rely on the single composition scope for immediate value refresh.",
+      "Don't introduce glass/shadow tokens on multiple surfaces; if preview lift is implemented, scope it to the preview card only.",
+      "Don't replace the redaction confirmation with an immediate toggle or hide the error-colored destructive action."
+    ]
+  }
+}

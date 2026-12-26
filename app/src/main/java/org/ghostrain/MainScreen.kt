@@ -36,17 +36,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 private const val XMB_WALLPAPER_CLASS = "org.ghostrain.XmbWallpaperService"
 
@@ -58,28 +57,65 @@ internal fun MainScreen(
         onOpen: (String) -> Unit
 ) {
     val xmbSupported = rememberXmbWebGl2Supported()
+    val status = rememberWallpaperStatus(resumed, xmbSupported)
+    val pendingEngine = MatrixDataStore.getString(AppPrefs.PENDING_PICKER_ENGINE, "").orEmpty()
+    val updatePending = status.stored != status.current
+    val showApplyConfirm = pendingEngine.isNotEmpty() && status.active && updatePending
+    val showUpdatePrompt =
+            status.active && updatePending && status.dismissed != status.current && !showApplyConfirm
+
+    // A picker launched without a pending version update has nothing to
+    // confirm; clear the marker so it cannot linger.
+    LaunchedEffect(pendingEngine, updatePending) {
+        if (pendingEngine.isNotEmpty() && !updatePending) {
+            MatrixDataStore.putString(AppPrefs.PENDING_PICKER_ENGINE, "")
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        SetupCard(resumed = resumed, xmbSupported = xmbSupported)
-        Spacer(modifier = Modifier.height(8.dp))
-        NavRow(
-                title = stringResource(R.string.title_hud),
-                subtitle = stringResource(R.string.nav_hud_subtitle),
-                onClick = { onOpen(SCREEN_HUD) }
-        )
-        NavRow(
-                title = stringResource(R.string.title_rain),
-                subtitle = stringResource(R.string.nav_rain_subtitle),
-                onClick = { onOpen(SCREEN_RAIN) }
-        )
-        if (xmbSupported) {
-            NavRow(
-                    title = stringResource(R.string.title_xmb),
-                    subtitle = stringResource(R.string.nav_xmb_subtitle),
-                    onClick = { onOpen(SCREEN_XMB) }
+        if (!status.active) {
+            FullSetup(
+                    status = status,
+                    xmbSupported = xmbSupported
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            NavigationRows(xmbSupported = xmbSupported, onOpen = onOpen)
+        } else {
+            if (showApplyConfirm) {
+                Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                    ApplyConfirmCard(pendingEngine = pendingEngine, current = status.current)
+                }
+            } else if (showUpdatePrompt) {
+                Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                    UpdatePromptCard(status = status, current = status.current)
+                }
+            }
+            NavigationRows(xmbSupported = xmbSupported, onOpen = onOpen)
+            CompactSetup(status = status, xmbSupported = xmbSupported)
         }
         BackupRow(snacks)
         PrivacyRow(snacks)
+    }
+}
+
+@Composable
+private fun NavigationRows(xmbSupported: Boolean, onOpen: (String) -> Unit) {
+    NavRow(
+            title = stringResource(R.string.title_hud),
+            subtitle = stringResource(R.string.nav_hud_subtitle),
+            onClick = { onOpen(SCREEN_HUD) }
+    )
+    NavRow(
+            title = stringResource(R.string.title_rain),
+            subtitle = stringResource(R.string.nav_rain_subtitle),
+            onClick = { onOpen(SCREEN_RAIN) }
+    )
+    if (xmbSupported) {
+        NavRow(
+                title = stringResource(R.string.title_xmb),
+                subtitle = stringResource(R.string.nav_xmb_subtitle),
+                onClick = { onOpen(SCREEN_XMB) }
+        )
     }
 }
 
@@ -92,6 +128,7 @@ private fun PrivacyRow(snacks: SnackbarHostState) {
     val noBrowser = stringResource(R.string.privacy_no_browser)
     ListItem(
             supportingContent = { Text(stringResource(R.string.nav_privacy_subtitle)) },
+            trailingContent = { TrailingChevron() },
             modifier = Modifier.clickable {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                 // resolveActivity lies under Android 11 package visibility; try and report.
@@ -102,6 +139,15 @@ private fun PrivacyRow(snacks: SnackbarHostState) {
     ) { Text(stringResource(R.string.nav_privacy)) }
 }
 
+@Composable
+private fun TrailingChevron() {
+    Text(
+            "\u203A",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.clearAndSetSemantics {}
+    )
+}
+
 /** Export/import the full pref snapshot through the system file picker. */
 @Composable
 private fun BackupRow(snacks: SnackbarHostState) {
@@ -109,7 +155,9 @@ private fun BackupRow(snacks: SnackbarHostState) {
     val scope = rememberCoroutineScope()
     val savedText = stringResource(R.string.backup_saved)
     val loadedText = stringResource(R.string.backup_loaded)
-    val errorText = stringResource(R.string.backup_error)
+    val readErrorText = stringResource(R.string.backup_read_failed)
+    val invalidErrorText = stringResource(R.string.backup_invalid)
+    val writeErrorText = stringResource(R.string.backup_write_failed)
     val fileName = stringResource(R.string.backup_file_name)
     val undoText = stringResource(R.string.action_undo)
     var showImportConfirm by remember { mutableStateOf(false) }
@@ -119,38 +167,50 @@ private fun BackupRow(snacks: SnackbarHostState) {
     val exportLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.runBackup(snacks, savedText, errorText) {
-            val json = SettingsBackup.serialize(MatrixDataStore.snapshot()).toByteArray()
-            context.contentResolver.openOutputStream(uri)?.use { it.write(json) }
-                    ?: error("null output stream")
+        scope.launch {
+            try {
+                val json = SettingsBackup.serialize(MatrixDataStore.snapshot()).toByteArray()
+                val out = context.contentResolver.openOutputStream(uri)
+                        ?: throw IOException("null output stream")
+                out.use { it.write(json) }
+                snacks.showSnackbar(savedText)
+            } catch (_: Exception) {
+                snacks.showSnackbar(writeErrorText)
+            }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            try {
-                val raw = context.contentResolver.openInputStream(uri)?.use {
+            val raw = try {
+                context.contentResolver.openInputStream(uri)?.use {
                     it.bufferedReader().readText()
-                } ?: error("null input stream")
-                // parse throws before any write, so a bad file cannot apply half a map.
-                val incoming = SettingsBackup.parse(raw)
-                val previous = MatrixDataStore.snapshot()
-                        .mapNotNull { (key, value) -> value?.let { key to it } }
-                        .toMap()
-                MatrixDataStore.putAll(incoming)
-                if (snacks.showSnackbar(loadedText, undoText) == SnackbarResult.ActionPerformed) {
-                    MatrixDataStore.putAll(previous)
-                }
+                } ?: throw IOException("null input stream")
             } catch (_: Exception) {
-                snacks.showSnackbar(errorText)
+                snacks.showSnackbar(readErrorText)
+                return@launch
+            }
+            // parse throws before any write, so a bad file cannot apply half a map.
+            val incoming = try {
+                SettingsBackup.parse(raw)
+            } catch (_: Exception) {
+                snacks.showSnackbar(invalidErrorText)
+                return@launch
+            }
+            val previous = MatrixDataStore.snapshot()
+                    .mapNotNull { (key, value) -> value?.let { key to it } }
+                    .toMap()
+            MatrixDataStore.putAll(incoming)
+            if (snacks.showSnackbar(loadedText, undoText) == SnackbarResult.ActionPerformed) {
+                MatrixDataStore.putAll(previous)
             }
         }
     }
 
     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(stringResource(R.string.backup_heading), style = MaterialTheme.typography.titleMedium)
+            SectionHeading(stringResource(R.string.backup_heading))
             ActionGroup {
                 clickableItem(
                         onClick = { exportLauncher.launch(fileName) },
@@ -188,32 +248,11 @@ private fun BackupRow(snacks: SnackbarHostState) {
     }
 }
 
-/** Show one result snackbar for a backup action, success or failure. */
-private fun CoroutineScope.runBackup(
-        snacks: SnackbarHostState,
-        success: String,
-        failure: String,
-        action: () -> Unit
-) {
-    try {
-        action()
-        launch { snacks.showSnackbar(success) }
-    } catch (_: Exception) {
-        launch { snacks.showSnackbar(failure) }
-    }
-}
-
 @Composable
 private fun NavRow(title: String, subtitle: String, onClick: () -> Unit) {
     ListItem(
             supportingContent = { Text(subtitle) },
-            trailingContent = {
-                Text(
-                        "\u203A",
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.clearAndSetSemantics {}
-                )
-            },
+            trailingContent = { TrailingChevron() },
             modifier = Modifier.clickable(onClick = onClick).heightIn(min = 64.dp)
     ) { Text(title) }
 }
@@ -226,22 +265,28 @@ private data class WallpaperState(
         val xmbLock: Boolean?
 )
 
+private data class WallpaperStatus(
+        val rainActive: Boolean,
+        val xmbActive: Boolean,
+        val active: Boolean,
+        val current: Int,
+        val stored: Int,
+        val dismissed: Int,
+        val lockUnknown: Boolean
+)
+
 /**
- * Setup card with one row per engine. Three states, same `lastAppliedVersion` /
- * `updatePromptDismissed` semantics as the legacy banner:
- * - no Ghost Rain wallpaper active -> setup instructions;
- * - active + version changed (and not dismissed for this version) -> update
- *   prompt with a Later-dismiss;
- * - active + versions match -> no global card (both engine rows still shown).
+ * Wallpaper state is sampled on resume only (the system picker is a separate
+ * task). It is not keyed on `prefsTick`: PackageManager/WallpaperManager IPC
+ * inside every pref write would run once per slider frame.
+ *
+ * First launch with an active wallpaper (upgrade from a build predating this
+ * tracking, or set via the system picker) adopts the installed version instead
+ * of nagging once for no reason.
  */
 @Composable
-private fun SetupCard(resumed: Boolean, xmbSupported: Boolean) {
+private fun rememberWallpaperStatus(resumed: Boolean, xmbSupported: Boolean): WallpaperStatus {
     val context = LocalContext.current
-    // The installed version cannot change while this process lives, and the
-    // wallpaper state only changes when the activity resumes (the system
-    // picker is a separate task). Neither may be keyed on `prefsTick`: that
-    // would put PackageManager/WallpaperManager IPC inside every pref write,
-    // i.e. once per slider frame.
     val current = remember { currentVersionCode(context) }
     val state = remember(resumed) {
         val rain = ComponentName(context, MatrixWallpaperService::class.java)
@@ -256,9 +301,6 @@ private fun SetupCard(resumed: Boolean, xmbSupported: Boolean) {
     val rainActive = state.rainHome == true || state.rainLock == true
     val xmbActive = state.xmbHome == true || state.xmbLock == true
     val active = rainActive || xmbActive
-    // First launch with the wallpaper already set (upgrade from a build that
-    // predates this tracking, or set via the system picker): assume the running
-    // build is current instead of nagging once for no reason.
     LaunchedEffect(active, current) {
         if (active && MatrixDataStore.getInt(AppPrefs.LAST_APPLIED_VERSION, -1) == -1) {
             MatrixDataStore.putInt(AppPrefs.LAST_APPLIED_VERSION, current)
@@ -267,48 +309,168 @@ private fun SetupCard(resumed: Boolean, xmbSupported: Boolean) {
     val rawStored = MatrixDataStore.getInt(AppPrefs.LAST_APPLIED_VERSION, -1)
     val stored = if (active && rawStored == -1) current else rawStored
     val dismissed = MatrixDataStore.getInt(AppPrefs.UPDATE_PROMPT_DISMISSED, -1)
+    return WallpaperStatus(
+            rainActive = rainActive,
+            xmbActive = xmbActive,
+            active = active,
+            current = current,
+            stored = stored,
+            dismissed = dismissed,
+            lockUnknown = state.rainLock == null || (xmbSupported && state.xmbLock == null)
+    )
+}
 
+@Composable
+private fun FullSetup(
+        status: WallpaperStatus,
+        xmbSupported: Boolean
+) {
     Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-        Text(stringResource(R.string.setup_heading), style = MaterialTheme.typography.titleMedium)
-        when {
-            !active -> StatusCard(
-                    text = stringResource(R.string.setup_instructions)
-            )
-            stored != current && dismissed != current -> StatusCard(
-                    text = stringResource(R.string.setup_update_prompt, current),
-                    dismissLabel = stringResource(R.string.action_later),
-                    onDismiss = {
-                        MatrixDataStore.putInt(AppPrefs.UPDATE_PROMPT_DISMISSED, current)
-                    }
-            )
-        }
-        EngineRow(
-                title = stringResource(R.string.title_rain),
-                status = if (rainActive) stringResource(R.string.setup_rain_active) else null,
-                buttonLabel = stringResource(R.string.action_set_rain_wallpaper),
-                // Button only opens the picker; no silent apply is claimed.
-                onClick = {
-                    notePickerLaunch(context)
-                    setRainWallpaper(context)
-                }
+        SectionHeading(stringResource(R.string.setup_heading))
+        StatusCard(
+                text = stringResource(
+                        if (xmbSupported) R.string.setup_instructions_both
+                        else R.string.setup_instructions_rain
+                )
         )
-        if (xmbSupported) {
-            EngineRow(
-                    title = stringResource(R.string.title_xmb),
-                    status = if (xmbActive) stringResource(R.string.setup_xmb_active) else null,
-                    buttonLabel = stringResource(R.string.action_set_xmb_wallpaper),
-                    onClick = {
-                        notePickerLaunch(context)
-                        setXmbWallpaper(context)
-                    }
-            )
-        } else {
+        EngineCards(status = status, xmbSupported = xmbSupported)
+        if (!xmbSupported) {
             StatusCard(text = stringResource(R.string.xmb_unsupported))
         }
-        if (state.rainLock == null || (xmbSupported && state.xmbLock == null)) {
+        if (status.lockUnknown) {
             StatusCard(text = stringResource(R.string.setup_screen_unknown))
         }
     }
+}
+
+@Composable
+private fun CompactSetup(status: WallpaperStatus, xmbSupported: Boolean) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val summary = when {
+        status.rainActive && status.xmbActive -> stringResource(R.string.setup_active_both)
+        status.xmbActive -> stringResource(R.string.setup_active_xmb)
+        else -> stringResource(R.string.setup_active_rain)
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                    summary,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(
+                        stringResource(
+                                if (expanded) R.string.action_hide_setup
+                                else R.string.action_change_wallpaper
+                        )
+                )
+            }
+        }
+        if (expanded) {
+            EngineCards(status = status, xmbSupported = xmbSupported)
+            if (!xmbSupported) {
+                StatusCard(text = stringResource(R.string.xmb_unsupported))
+            }
+            if (status.lockUnknown) {
+                StatusCard(text = stringResource(R.string.setup_screen_unknown))
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdatePromptCard(status: WallpaperStatus, current: Int) {
+    val text = when {
+        status.rainActive && status.xmbActive ->
+            stringResource(R.string.setup_update_prompt_both, current)
+        status.xmbActive ->
+            stringResource(R.string.setup_update_prompt_xmb, current)
+        else ->
+            stringResource(R.string.setup_update_prompt_rain, current)
+    }
+    StatusCard(
+            text = text,
+            dismissLabel = stringResource(R.string.action_later),
+            onDismiss = { MatrixDataStore.putInt(AppPrefs.UPDATE_PROMPT_DISMISSED, current) }
+    )
+}
+
+/** Explicit completion check after the system picker; cancelling never marks applied. */
+@Composable
+private fun ApplyConfirmCard(pendingEngine: String, current: Int) {
+    val engineName = stringResource(
+            if (pendingEngine == AppPrefs.ENGINE_XMB) R.string.title_xmb else R.string.title_rain
+    )
+    Card(
+            colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                    stringResource(R.string.setup_apply_confirm, engineName, current),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(
+                        onClick = {
+                            MatrixDataStore.putString(AppPrefs.PENDING_PICKER_ENGINE, "")
+                        }
+                ) { Text(stringResource(R.string.action_not_yet)) }
+                TextButton(
+                        onClick = {
+                            MatrixDataStore.putAll(
+                                    linkedMapOf(
+                                            AppPrefs.LAST_APPLIED_VERSION to current,
+                                            AppPrefs.PENDING_PICKER_ENGINE to ""
+                                    )
+                            )
+                        }
+                ) { Text(stringResource(R.string.action_yes_applied)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EngineCards(status: WallpaperStatus, xmbSupported: Boolean) {
+    val context = LocalContext.current
+    EngineRow(
+            title = stringResource(R.string.title_rain),
+            status = if (status.rainActive) stringResource(R.string.setup_rain_active) else null,
+            buttonLabel = stringResource(R.string.action_set_rain_wallpaper),
+            onClick = {
+                launchPicker(context, AppPrefs.ENGINE_RAIN) { setRainWallpaper(context) }
+            }
+    )
+    if (xmbSupported) {
+        EngineRow(
+                title = stringResource(R.string.title_xmb),
+                status = if (status.xmbActive) stringResource(R.string.setup_xmb_active) else null,
+                buttonLabel = stringResource(R.string.action_set_xmb_wallpaper),
+                onClick = {
+                    launchPicker(context, AppPrefs.ENGINE_XMB) { setXmbWallpaper(context) }
+                }
+        )
+    }
+}
+
+/**
+ * Mark the picker launch as pending and open the system picker. Completion is
+ * recorded only after the user explicitly confirms it in [ApplyConfirmCard];
+ * a cancelled picker therefore never suppresses the update prompt.
+ */
+private fun launchPicker(context: Context, engine: String, launch: () -> Unit) {
+    MatrixDataStore.putString(AppPrefs.PENDING_PICKER_ENGINE, engine)
+    launch()
 }
 
 /** One engine's status and picker button. */
@@ -331,15 +493,6 @@ private fun EngineRow(
             }
         }
     }
-}
-
-/** Record the version before the picker opens, for the update prompt. */
-private fun notePickerLaunch(context: Context) {
-    // Optimistically record the version being applied: the
-    // system picker gives no completion signal, so a cancelled
-    // picker behaves like tapping "Later" (prompt suppressed
-    // until the next version bump).
-    MatrixDataStore.putInt(AppPrefs.LAST_APPLIED_VERSION, currentVersionCode(context))
 }
 
 @Composable

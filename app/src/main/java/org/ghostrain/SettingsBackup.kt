@@ -12,7 +12,11 @@ object SettingsBackup {
     const val FORMAT = "ghost-rain-settings"
     const val VERSION = 1
 
-    private val EXCLUDED = setOf(AppPrefs.LAST_APPLIED_VERSION, AppPrefs.UPDATE_PROMPT_DISMISSED)
+    private val EXCLUDED = setOf(
+            AppPrefs.LAST_APPLIED_VERSION,
+            AppPrefs.UPDATE_PROMPT_DISMISSED,
+            AppPrefs.PENDING_PICKER_ENGINE
+    )
 
     fun serialize(snapshot: Map<String, Any?>): String {
         val sb = StringBuilder("{\"format\":")

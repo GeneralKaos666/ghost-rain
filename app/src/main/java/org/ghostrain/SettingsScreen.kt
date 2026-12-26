@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -36,6 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -63,21 +66,21 @@ private val EXPANDED_MAX_WIDTH = 720.dp
  * back action all pop the same back stack. Every route is top-level, so
  * navigating between detail screens never stacks duplicates.
  *
- * The Rain and HUD detail screens each host the live [PreviewBridge] at the
- * top so tweaks give instant feedback. The HUD screen also hosts [LayoutsRow]
- * (layouts snapshot HUD prefs). Only one screen composes at a time, so only one
- * [RainPreview] frame loop runs.
+ * Detail screens share one template: the top bar owns the route title and
+ * Reset action, [PreviewSection] opens at the top (default shown, with a
+ * Show/Hide control), and section headings use [SectionHeading]. Only one
+ * screen composes at a time, so only one [RainPreview] frame loop runs. The
+ * HUD screen also hosts [LayoutsRow] (layouts snapshot HUD prefs).
  *
  * Adaptive: content is capped at [MEDIUM_MAX_WIDTH] / [EXPANDED_MAX_WIDTH] and
  * centered once the window leaves the compact width class.
  *
- * Restoration notes (legacy `SettingsActivity` behavior, kept verbatim):
- * - The SET button writes `lastAppliedVersion` optimistically before launching
- *   the picker (the system gives no completion signal; a cancelled picker
- *   behaves like tapping "Later").
- * - The status card shows setup instructions until Ghost Rain is the active
- *   wallpaper, then a one-tap update prompt after a version bump (dismissable
- *   per version via `updatePromptDismissed`), then nothing.
+ * Trust flows:
+ * - Launching the system picker stores a pending engine marker, never
+ *   `lastAppliedVersion`; returning from the picker shows an explicit
+ *   confirm/dismiss card, so a cancelled picker cannot hide the update prompt.
+ * - `lastAppliedVersion` advances only when the user confirms an apply or
+ *   explicitly dismisses the update prompt for the current version.
  * - Layouts round-trip the same `layouts` JSON via [LayoutsRepo].
  *
  * The rain preview loop runs while its host screen is open and the
@@ -104,6 +107,10 @@ fun SettingsScreen() {
     // wallpaper-active state), so the whole screen recomputes.
     var prefsTick by remember { mutableIntStateOf(0) }
     var resumed by remember { mutableStateOf(true) }
+    // Top-bar Reset asks the currently visible detail screen to open its
+    // confirmation dialog; the screen clears the marker once handled so a
+    // returning route never reopens a stale dialog.
+    var resetRequestRoute by remember { mutableStateOf<String?>(null) }
     // LocalLifecycleOwner moved to the lifecycle-runtime-compose artifact; the
     // platform import still works, so suppress instead of adding a dependency.
     @Suppress("DEPRECATION")
@@ -140,6 +147,12 @@ fun SettingsScreen() {
             else -> EXPANDED_MAX_WIDTH
         }
     }
+    val resetDescription = when (route) {
+        SCREEN_HUD -> stringResource(R.string.hud_reset_description)
+        SCREEN_RAIN -> stringResource(R.string.rain_reset_description)
+        SCREEN_XMB -> stringResource(R.string.xmb_reset_description)
+        else -> null
+    }
 
     Scaffold(
             topBar = {
@@ -162,6 +175,17 @@ fun SettingsScreen() {
                                             contentDescription = stringResource(R.string.action_back)
                                     )
                                 }
+                            }
+                        },
+                        actions = {
+                            val desc = resetDescription
+                            if (route != SCREEN_MAIN && desc != null) {
+                                TextButton(
+                                        onClick = { resetRequestRoute = route },
+                                        modifier = Modifier.semantics {
+                                            contentDescription = desc
+                                        }
+                                ) { Text(stringResource(R.string.action_reset)) }
                             }
                         }
                 )
@@ -199,7 +223,11 @@ fun SettingsScreen() {
                                 snapshotVersion = prefsTick,
                                 snacks = snacks,
                                 currentLayout = currentLayout,
-                                onLayoutChange = { currentLayout = it }
+                                onLayoutChange = { currentLayout = it },
+                                resetRequested = resetRequestRoute == SCREEN_HUD,
+                                onResetRequestHandled = {
+                                    if (resetRequestRoute == SCREEN_HUD) resetRequestRoute = null
+                                }
                         )
                     }
                 }
@@ -208,13 +236,25 @@ fun SettingsScreen() {
                         RainSection(
                                 animating = resumed,
                                 snapshotVersion = prefsTick,
-                                snacks = snacks
+                                snacks = snacks,
+                                resetRequested = resetRequestRoute == SCREEN_RAIN,
+                                onResetRequestHandled = {
+                                    if (resetRequestRoute == SCREEN_RAIN) resetRequestRoute = null
+                                }
                         )
                     }
                 }
                 composable(SCREEN_XMB) {
                     DetailScreen {
-                        XmbSection(animating = resumed, snapshotVersion = prefsTick)
+                        XmbSection(
+                                animating = resumed,
+                                snapshotVersion = prefsTick,
+                                snacks = snacks,
+                                resetRequested = resetRequestRoute == SCREEN_XMB,
+                                onResetRequestHandled = {
+                                    if (resetRequestRoute == SCREEN_XMB) resetRequestRoute = null
+                                }
+                        )
                     }
                 }
             }

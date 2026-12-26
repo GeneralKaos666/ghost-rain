@@ -5,4 +5,8 @@ package org.ghostrain
 object AppPrefs {
     const val LAST_APPLIED_VERSION = "lastAppliedVersion"
     const val UPDATE_PROMPT_DISMISSED = "updatePromptDismissed"
+    const val PENDING_PICKER_ENGINE = "pendingPickerEngine"
+
+    const val ENGINE_RAIN = "rain"
+    const val ENGINE_XMB = "xmb"
 }

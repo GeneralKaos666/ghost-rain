@@ -2,25 +2,27 @@
 package org.ghostrain
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,8 +40,9 @@ import kotlinx.coroutines.launch
 /**
  * HUD screen: single overlay config (no HOME/LOCK split) plus named
  * [LayoutsRow] snapshots. Every key is the base pref key — see
- * [HudPrefs.keyOf]. Live [PreviewBridge] on top so position/size/visibility
- * tweaks give instant feedback.
+ * [HudPrefs.keyOf]. [PreviewSection] leads the screen with the live HUD
+ * preview; element rows use the shared [SwitchRow] and reorder mode exposes
+ * explicit labeled up/down controls.
  */
 @Composable
 internal fun HudSection(
@@ -50,160 +53,180 @@ internal fun HudSection(
         snapshotVersion: Int,
         snacks: SnackbarHostState,
         currentLayout: String?,
-        onLayoutChange: (String?) -> Unit
+        onLayoutChange: (String?) -> Unit,
+        resetRequested: Boolean,
+        onResetRequestHandled: () -> Unit
 ) {
     var showReset by remember { mutableStateOf(false) }
     var showRedactConfirm by remember { mutableStateOf(false) }
+    var reordering by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // Hoisted: showSnackbar runs in a click lambda, outside composition.
     val resetDoneText = stringResource(R.string.hud_reset_done)
     val undoText = stringResource(R.string.action_undo)
 
+    // The top bar owns Reset; the route asks this screen to open its confirm.
+    LaunchedEffect(resetRequested) {
+        if (resetRequested) {
+            showReset = true
+            onResetRequestHandled()
+        }
+    }
+
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        PreviewBridge(
-                animating = animating,
-                snapshotVersion = snapshotVersion,
-                modifier = Modifier
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+        PreviewSection {
+            PreviewBridge(
+                    animating = animating,
+                    snapshotVersion = snapshotVersion,
+                    modifier = Modifier.fillMaxSize()
+            )
+        }
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
-        LayoutsRow(
-                currentLayout = currentLayout,
-                onLayoutChange = onLayoutChange,
-                snacks = snacks
-        )
-        Text(
-                stringResource(R.string.hud_layouts_hint),
-                style = MaterialTheme.typography.bodySmall
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        DetailHeader(
-                title = stringResource(R.string.title_hud),
-                resetDescription = stringResource(R.string.hud_reset_description),
-                onReset = { showReset = true }
-        )
+            LayoutsRow(
+                    currentLayout = currentLayout,
+                    onLayoutChange = onLayoutChange,
+                    snacks = snacks
+            )
+            Text(
+                    stringResource(R.string.hud_layouts_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+            )
 
-        SwitchRow(
-                label = stringResource(R.string.hud_show_overlay),
-                checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hud"), true),
-                onCheckedChange = {
-                    MatrixDataStore.putBoolean(HudPrefs.keyOf("hud"), it)
-                }
-        )
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeading(stringResource(R.string.hud_overlay_heading))
 
-        Spacer(modifier = Modifier.height(4.dp))
-        OutlinedTextField(
-                value = MatrixDataStore.getString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
-                        ?: HudPrefs.TITLE_DEFAULT,
-                onValueChange = {
-                    MatrixDataStore.putString(HudPrefs.keyOf("title"), it)
-                },
-                label = { Text(stringResource(R.string.hud_title_label)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-        )
+            SwitchRow(
+                    label = stringResource(R.string.hud_show_overlay),
+                    checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("hud"), true),
+                    onCheckedChange = {
+                        MatrixDataStore.putBoolean(HudPrefs.keyOf("hud"), it)
+                    }
+            )
 
-        HudSlider(
-                label = stringResource(R.string.hud_position_x),
-                value = MatrixDataStore.getInt("hudX", 50),
-                min = 0,
-                max = 100,
-                suffix = "%",
-                onValue = {
-                    MatrixDataStore.putInt("hudX", it)
-                }
-        )
-        HudSlider(
-                label = stringResource(R.string.hud_position_y),
-                value = MatrixDataStore.getInt("hudPos", 50),
-                min = 0,
-                max = 100,
-                suffix = "%",
-                onValue = {
-                    MatrixDataStore.putInt("hudPos", it)
-                }
-        )
-        HudSlider(
-                label = stringResource(R.string.hud_size),
-                value = MatrixDataStore.getInt("hudScale", 100),
-                min = 50,
-                max = 200,
-                suffix = "%",
-                onValue = {
-                    MatrixDataStore.putInt("hudScale", it)
-                }
-        )
+            Spacer(modifier = Modifier.height(4.dp))
+            OutlinedTextField(
+                    value = MatrixDataStore.getString(HudPrefs.keyOf("title"), HudPrefs.TITLE_DEFAULT)
+                            ?: HudPrefs.TITLE_DEFAULT,
+                    onValueChange = {
+                        MatrixDataStore.putString(HudPrefs.keyOf("title"), it)
+                    },
+                    label = { Text(stringResource(R.string.hud_title_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+            )
 
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(stringResource(R.string.hud_elements_heading))
-        val order = HudPrefs.orderKeys(MatrixDataStore.getString(HudPrefs.keyOf("order"), HudPrefs.DEFAULT_ORDER))
-        for ((idx, key) in order.withIndex()) {
-            val elKey = HudPrefs.keyOf("el_$key")
-            val elementLabel = stringResource(labelRes(key))
-            val moveUpDescription = stringResource(R.string.move_up, elementLabel)
-            val moveDownDescription = stringResource(R.string.move_down, elementLabel)
-            ListItem(
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Switch(
-                                    checked = MatrixDataStore.getBoolean(elKey, true),
-                                    onCheckedChange = {
-                                        MatrixDataStore.putBoolean(elKey, it)
-                                    }
+            HudSlider(
+                    label = stringResource(R.string.hud_position_x),
+                    value = MatrixDataStore.getInt("hudX", 50),
+                    min = 0,
+                    max = 100,
+                    suffix = "%",
+                    onValue = {
+                        MatrixDataStore.putInt("hudX", it)
+                    }
+            )
+            HudSlider(
+                    label = stringResource(R.string.hud_position_y),
+                    value = MatrixDataStore.getInt("hudPos", 50),
+                    min = 0,
+                    max = 100,
+                    suffix = "%",
+                    onValue = {
+                        MatrixDataStore.putInt("hudPos", it)
+                    }
+            )
+            HudSlider(
+                    label = stringResource(R.string.hud_size),
+                    value = MatrixDataStore.getInt("hudScale", 100),
+                    min = 50,
+                    max = 200,
+                    suffix = "%",
+                    onValue = {
+                        MatrixDataStore.putInt("hudScale", it)
+                    }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    SectionHeading(stringResource(R.string.hud_elements_heading))
+                }
+                TextButton(onClick = { reordering = !reordering }) {
+                    Text(
+                            stringResource(
+                                    if (reordering) R.string.action_done
+                                    else R.string.action_reorder
                             )
-                            IconButton(
-                                    onClick = { moveOrder(order, idx, -1) },
-                                    enabled = idx > 0,
-                                    modifier = Modifier.semantics {
-                                        contentDescription = moveUpDescription
-                                    }
-                            ) {
-                                Icon(
-                                        painter = painterResource(R.drawable.ic_arrow_up),
-                                        contentDescription = null
-                                )
+                    )
+                }
+            }
+            Text(
+                    stringResource(
+                            if (reordering) R.string.hud_reorder_hint
+                            else R.string.hud_elements_hint
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            val order = HudPrefs.orderKeys(
+                    MatrixDataStore.getString(HudPrefs.keyOf("order"), HudPrefs.DEFAULT_ORDER)
+            )
+            for ((idx, key) in order.withIndex()) {
+                val elementLabel = stringResource(labelRes(key))
+                if (reordering) {
+                    HudReorderRow(
+                            label = elementLabel,
+                            canMoveUp = idx > 0,
+                            canMoveDown = idx < order.size - 1,
+                            moveUpDescription = stringResource(R.string.move_up, elementLabel),
+                            moveDownDescription = stringResource(R.string.move_down, elementLabel),
+                            onMoveUp = { moveOrder(order, idx, -1) },
+                            onMoveDown = { moveOrder(order, idx, 1) }
+                    )
+                } else {
+                    val elKey = HudPrefs.keyOf("el_$key")
+                    SwitchRow(
+                            label = elementLabel,
+                            checked = MatrixDataStore.getBoolean(elKey, true),
+                            onCheckedChange = {
+                                MatrixDataStore.putBoolean(elKey, it)
                             }
-                            IconButton(
-                                    onClick = { moveOrder(order, idx, 1) },
-                                    enabled = idx < order.size - 1,
-                                    modifier = Modifier.semantics {
-                                        contentDescription = moveDownDescription
-                                    }
-                            ) {
-                                Icon(
-                                        painter = painterResource(R.drawable.ic_arrow_down),
-                                        contentDescription = null
-                                )
-                            }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeading(stringResource(R.string.hud_privacy_heading))
+
+            SwitchRow(
+                    label = stringResource(R.string.hud_redact_lock),
+                    checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("redactIp"), true),
+                    onCheckedChange = { checked ->
+                        if (checked) {
+                            MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), true)
+                        } else {
+                            showRedactConfirm = true
                         }
                     }
-            ) { Text(elementLabel) }
-        }
+            )
 
-        Spacer(modifier = Modifier.height(8.dp))
-        SwitchRow(
-                label = stringResource(R.string.hud_redact_lock),
-                checked = MatrixDataStore.getBoolean(HudPrefs.keyOf("redactIp"), true),
-                onCheckedChange = { checked ->
-                    if (checked) {
-                        MatrixDataStore.putBoolean(HudPrefs.keyOf("redactIp"), true)
-                    } else {
-                        showRedactConfirm = true
+            SwitchRow(
+                    label = stringResource(R.string.hud_dynamic),
+                    supporting = stringResource(R.string.hud_dynamic_hint),
+                    checked = MatrixDataStore.getBoolean(
+                            HudPrefs.keyOf("hudDynamic"),
+                            HudPrefs.HUD_DYNAMIC_DEFAULT
+                    ),
+                    onCheckedChange = {
+                        MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), it)
                     }
-                }
-        )
-
-        SwitchRow(
-                label = stringResource(R.string.hud_dynamic),
-                supporting = stringResource(R.string.hud_dynamic_hint),
-                checked = MatrixDataStore.getBoolean(
-                        HudPrefs.keyOf("hudDynamic"),
-                        HudPrefs.HUD_DYNAMIC_DEFAULT
-                ),
-                onCheckedChange = {
-                    MatrixDataStore.putBoolean(HudPrefs.keyOf("hudDynamic"), it)
-                }
-        )
+            )
         }
     }
 
@@ -213,7 +236,7 @@ internal fun HudSection(
                 title = { Text(stringResource(R.string.hud_redact_dialog_title)) },
                 text = {
                     Text(
-                        stringResource(R.string.hud_redact_dialog_text)
+                            stringResource(R.string.hud_redact_dialog_text)
                     )
                 },
                 confirmButton = {
@@ -274,6 +297,49 @@ internal fun HudSection(
                     TextButton(onClick = { showReset = false }) { Text(stringResource(R.string.action_cancel)) }
                 }
         )
+    }
+}
+
+/** One element row in reorder mode: label plus labeled up/down icon buttons. */
+@Composable
+private fun HudReorderRow(
+        label: String,
+        canMoveUp: Boolean,
+        canMoveDown: Boolean,
+        moveUpDescription: String,
+        moveDownDescription: String,
+        onMoveUp: () -> Unit,
+        onMoveDown: () -> Unit
+) {
+    Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+                label,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f)
+        )
+        IconButton(
+                onClick = onMoveUp,
+                enabled = canMoveUp,
+                modifier = Modifier.semantics { contentDescription = moveUpDescription }
+        ) {
+            Icon(
+                    painter = painterResource(R.drawable.ic_arrow_up),
+                    contentDescription = null
+            )
+        }
+        IconButton(
+                onClick = onMoveDown,
+                enabled = canMoveDown,
+                modifier = Modifier.semantics { contentDescription = moveDownDescription }
+        ) {
+            Icon(
+                    painter = painterResource(R.drawable.ic_arrow_down),
+                    contentDescription = null
+            )
+        }
     }
 }
 

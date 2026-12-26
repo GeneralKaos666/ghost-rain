@@ -2,8 +2,11 @@
 package org.ghostrain
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -11,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -27,8 +31,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
- * Saved-layouts row: load picker dialog, New, Save as, Delete with confirm.
- * Reads/writes the same `layouts` JSON via [LayoutsRepo].
+ * Saved-layouts row: explicit load picker, New, Save as, Delete with confirm.
+ * Blank names cannot save; replacing an existing name offers Undo. Reads and
+ * writes the same `layouts` JSON via [LayoutsRepo].
  */
 @Composable
 internal fun LayoutsRow(
@@ -61,6 +66,9 @@ internal fun LayoutsRow(
 
     fun saveLayout(name: String) {
         try {
+            val previousRaw = MatrixDataStore.getString("layouts", "[]") ?: "[]"
+            val previousLayout = currentLayout
+            val existing = loadLayouts().any { it.name == name }
             val bools = LinkedHashMap<String, Boolean>()
             for (k in HudPrefs.LAYOUT_BOOLS) bools[k] = MatrixDataStore.getBoolean(k, true)
             bools["hudDynamic"] = MatrixDataStore.getBoolean(HudPrefs.keyOf("hudDynamic"), HudPrefs.HUD_DYNAMIC_DEFAULT)
@@ -78,7 +86,20 @@ internal fun LayoutsRow(
             val out = loadLayouts().filter { it.name != name } + snapshot
             MatrixDataStore.putString("layouts", LayoutsRepo.serialize(out))
             onLayoutChange(name)
-            notify(context.getString(R.string.layout_saved, name))
+            if (existing) {
+                scope.launch {
+                    val result = snacks.showSnackbar(
+                            context.getString(R.string.layout_replaced, name),
+                            context.getString(R.string.action_undo)
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        MatrixDataStore.putString("layouts", previousRaw)
+                        onLayoutChange(previousLayout)
+                    }
+                }
+            } else {
+                notify(context.getString(R.string.layout_saved, name))
+            }
         } catch (_: Exception) {
             notify(context.getString(R.string.layout_save_failed))
         }
@@ -103,17 +124,29 @@ internal fun LayoutsRow(
         notify(context.getString(R.string.layout_new_config))
     }
 
-    Text(stringResource(R.string.layout_heading))
+    val savedLayouts = loadLayouts()
+    SectionHeading(stringResource(R.string.layout_heading))
+    Text(
+            if (currentLayout != null) stringResource(R.string.layout_current, currentLayout)
+            else stringResource(R.string.layout_unsaved),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(modifier = Modifier.height(4.dp))
     Button(
-            onClick = {
-                // Decide here, not in composition: writing state during
-                // composition and showing a Toast there are side effects.
-                if (loadLayouts().isEmpty()) notify(context.getString(R.string.layout_none))
-                else showPicker = true
-            },
+            onClick = { showPicker = true },
+            enabled = savedLayouts.isNotEmpty(),
             modifier = Modifier.fillMaxWidth()
     ) {
-        Text(currentLayout ?: stringResource(R.string.layout_unsaved))
+        Text(stringResource(R.string.layout_load_action))
+    }
+    if (savedLayouts.isEmpty()) {
+        Text(
+                stringResource(R.string.layout_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+        )
     }
     val newLabel = stringResource(R.string.action_new)
     val saveAsLabel = stringResource(R.string.action_save_as)
@@ -138,38 +171,40 @@ internal fun LayoutsRow(
     }
 
     if (showPicker) {
-        val layouts = remember { loadLayouts() }
+        val layouts = loadLayouts()
         AlertDialog(
-                    onDismissRequest = { showPicker = false },
-                    title = { Text(stringResource(R.string.layout_load_title)) },
-                    text = {
-                        Column(
-                                modifier = Modifier
-                                        .heightIn(max = 400.dp)
-                                        .verticalScroll(rememberScrollState())
-                        ) {
-                            for (s in layouts) {
-                                PickerRow(
-                                        label = s.name,
-                                        selected = s.name == currentLayout,
-                                        onClick = {
-                                            applySnapshot(s)
-                                            onLayoutChange(s.name)
-                                            showPicker = false
-                                            notify(context.getString(R.string.layout_loaded, s.name))
-                                        }
-                                )
-                            }
+                onDismissRequest = { showPicker = false },
+                title = { Text(stringResource(R.string.layout_load_title)) },
+                text = {
+                    Column(
+                            modifier = Modifier
+                                    .heightIn(max = 400.dp)
+                                    .verticalScroll(rememberScrollState())
+                    ) {
+                        for (s in layouts) {
+                            PickerRow(
+                                    label = s.name,
+                                    selected = s.name == currentLayout,
+                                    onClick = {
+                                        applySnapshot(s)
+                                        onLayoutChange(s.name)
+                                        showPicker = false
+                                        notify(context.getString(R.string.layout_loaded, s.name))
+                                    }
+                            )
                         }
-                    },
-                    confirmButton = { },
-                    dismissButton = {
-                        TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.action_cancel)) }
                     }
+                },
+                confirmButton = { },
+                dismissButton = {
+                    TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.action_cancel)) }
+                }
         )
     }
     if (showSave) {
         var name by remember { mutableStateOf(currentLayout ?: "") }
+        val trimmed = name.trim()
+        val blank = trimmed.isEmpty()
         AlertDialog(
                 onDismissRequest = { showSave = false },
                 title = { Text(stringResource(R.string.layout_save_title)) },
@@ -178,6 +213,10 @@ internal fun LayoutsRow(
                             value = name,
                             onValueChange = { name = it },
                             label = { Text(stringResource(R.string.layout_name_label)) },
+                            isError = blank,
+                            supportingText = if (blank) {
+                                { Text(stringResource(R.string.layout_name_required)) }
+                            } else null,
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                     )
@@ -185,10 +224,10 @@ internal fun LayoutsRow(
                 confirmButton = {
                     TextButton(
                             onClick = {
-                                val n = name.trim()
                                 showSave = false
-                                if (n.isNotEmpty()) saveLayout(n)
-                            }
+                                saveLayout(trimmed)
+                            },
+                            enabled = !blank
                     ) { Text(stringResource(R.string.action_save)) }
                 },
                 dismissButton = {

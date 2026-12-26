@@ -3,12 +3,23 @@ package org.ghostrain
 
 import android.graphics.Color
 import android.view.ViewGroup
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,20 +28,31 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 
 private const val XMB_PAGE = "file:///android_asset/xmb/index.html"
 private const val XMB_READY_SCRIPT =
         "window.xmbWebGL2 === true && window.xmbReady === true"
+private const val XMB_READY_TIMEOUT_MS = 10_000L
 
 /**
  * Live XMB preview: hosts the bundled WebGL2 page in a [WebView] and mirrors
  * the wallpaper engine's lifecycle.
  *
- * - The page starts hidden behind a black background and only accepts prefs
- *   once its readiness probe answers `"true"`; until then the card stays black.
+ * - The card starts on pure black with a loading state and only accepts prefs
+ *   once its readiness probe answers `"true"`; a failed probe, page error, or
+ *   timeout switches to a clear fallback message instead of a blank black card.
  * - One `evaluateJavascript` call per snapshot applies every parameter, the
  *   preset, and the speed through the shared [xmbApplyScript].
  * - [animating] drives both the JS pause flag and WebView rendering; the
@@ -40,6 +62,8 @@ private const val XMB_READY_SCRIPT =
  * - The card is display-only: a foreground observer watches the gesture without
  *   consuming it, so the scrolling parent still scrolls and the WebView never
  *   steals the drag.
+ * - A concise semantics summary describes the preset, speed, and preview state
+ *   so the live feedback is not visual-only.
  *
  * @param animating preview loop on/off; the caller passes the activity
  * `resumed` state.
@@ -53,6 +77,7 @@ internal fun XmbPreview(
 ) {
     val webViewHolder = remember { arrayOfNulls<WebView>(1) }
     var ready by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     // The preview owns its refresh signal: every pref write re-applies the
     // script, even when an ancestor skips a recomposition.
     var prefTick by remember { mutableIntStateOf(snapshotVersion) }
@@ -65,7 +90,36 @@ internal fun XmbPreview(
     // the initial pause state must be pushed once instead of assumed.
     val paused = remember { arrayOfNulls<Boolean>(1) }
 
-    Box(modifier = modifier) {
+    val stateText = stringResource(
+            when {
+                ready -> R.string.xmb_preview_state_ready
+                failed -> R.string.xmb_preview_state_failed
+                else -> R.string.xmb_preview_state_loading
+            }
+    )
+    val presetName = xmbPresetDisplayName(XmbPrefs.readPreset())
+    val summary = stringResource(
+            R.string.xmb_preview_summary,
+            presetName,
+            XmbPrefs.readSpeed(),
+            stateText
+    )
+
+    LaunchedEffect(ready) {
+        if (!ready && !failed) {
+            delay(XMB_READY_TIMEOUT_MS)
+            if (!ready) failed = true
+        }
+    }
+
+    Box(
+            modifier = modifier
+                    .background(ComposeColor.Black)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = summary
+                        stateDescription = stateText
+                    }
+    ) {
         AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
@@ -79,7 +133,22 @@ internal fun XmbPreview(
                             // A replaced WebView must not flip this card's state.
                             if (webViewHolder[0] !== view) return
                             view.evaluateJavascript(XMB_READY_SCRIPT) { result ->
-                                if (result == "true") ready = true
+                                if (webViewHolder[0] !== view) return@evaluateJavascript
+                                if (result == "true") {
+                                    ready = true
+                                } else {
+                                    failed = true
+                                }
+                            }
+                        }
+
+                        override fun onReceivedError(
+                                view: WebView,
+                                request: WebResourceRequest,
+                                error: WebResourceError
+                        ) {
+                            if (webViewHolder[0] === view && request.isForMainFrame) {
+                                failed = true
                             }
                         }
                     }
@@ -87,6 +156,47 @@ internal fun XmbPreview(
                     webView
                 }
         )
+        if (!ready) {
+            Box(
+                    modifier = Modifier.fillMaxSize().background(ComposeColor.Black),
+                    contentAlignment = Alignment.Center
+            ) {
+                if (failed) {
+                    Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.widthIn(max = 280.dp).padding(16.dp)
+                    ) {
+                        Text(
+                                stringResource(R.string.xmb_preview_failed_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ComposeColor.White,
+                                textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.size(4.dp))
+                        Text(
+                                stringResource(R.string.xmb_preview_failed_text),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ComposeColor.White.copy(alpha = 0.8f),
+                                textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = ComposeColor.White,
+                                strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                                stringResource(R.string.xmb_preview_loading),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ComposeColor.White.copy(alpha = 0.8f)
+                        )
+                    }
+                }
+            }
+        }
         // Foreground observer: tracks the gesture to the end and never calls
         // consume(), so the scrollable parent keeps the drag and the WebView
         // below stays untouched.

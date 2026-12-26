@@ -82,11 +82,39 @@ class ExpressiveControlsSourceTest {
     }
 
     @Test
-    fun rainPreviewStartsCollapsed() {
-        val rain = src("RainScreen.kt")
-        assertTrue(rain.contains("var previewOpen by remember { mutableStateOf(false) }"))
-        assertTrue(rain.contains("R.string.preview_show"))
-        assertTrue(rain.contains("R.string.preview_hide"))
+    fun previewSectionStartsOpenAndIsShared() {
+        val preview = src("PreviewBridge.kt")
+        assertTrue(preview.contains("internal fun PreviewSection("))
+        assertTrue(preview.contains("var previewOpen by rememberSaveable { mutableStateOf(true) }"))
+        assertTrue(preview.contains("R.string.preview_show"))
+        assertTrue(preview.contains("R.string.preview_hide"))
+        for (name in listOf("HudScreen.kt", "RainScreen.kt", "XmbScreen.kt")) {
+            assertTrue("$name must use PreviewSection", src(name).contains("PreviewSection {"))
+        }
+    }
+
+    @Test
+    fun xmbPresetChooserShowsSwatchesAndDisclosure() {
+        val xmb = src("XmbScreen.kt")
+        assertTrue(xmb.contains("swatchColor = presetSwatchColor("))
+        assertTrue(xmb.contains("R.string.xmb_preset_show_months"))
+        assertTrue(xmb.contains("R.string.xmb_preset_hide_months"))
+    }
+
+    @Test
+    fun xmbResetOffersUndo() {
+        val xmb = src("XmbScreen.kt")
+        assertTrue(xmb.contains("XmbPrefs.snapshotEntries()"))
+        assertTrue(xmb.contains("MatrixDataStore.putAll(prev)"))
+        assertTrue(xmb.contains("R.string.xmb_reset_done"))
+    }
+
+    @Test
+    fun hudElementsUseSwitchRowAndReorderMode() {
+        val hud = src("HudScreen.kt")
+        assertTrue(hud.contains("HudReorderRow("))
+        assertTrue(hud.contains("R.string.action_reorder"))
+        assertTrue(hud.contains("R.string.hud_reorder_hint"))
     }
 
     @Test
