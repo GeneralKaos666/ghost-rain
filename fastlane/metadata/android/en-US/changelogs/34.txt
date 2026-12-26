@@ -1,0 +1,7 @@
+Settings refresh:
+• Clearer setup and update prompts.
+• Inline XMB preset chooser and better preview states.
+• Undo after resetting settings or layouts.
+• New HUD reorder mode.
+• Type exact values on sliders.
+• Clearer layout save, load, and backup messages.
